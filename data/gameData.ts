@@ -180,6 +180,7 @@ export const RANK_UP_SAJAYIN7_GIFS: ReadonlySet<string> = new Set([
   "https://media1.giphy.com/media/v1.Y2lkPTc5MGI3NjExZ2ZrMWMxenNmdXpkcTFkazQ5ZDlkYTFrNWF0aWw4eXNhaDkwNjdwNSZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/dFhhNrjqikhC8/giphy.gif",
   "https://media3.giphy.com/media/v1.Y2lkPTc5MGI3NjExdWczbzJ6bmwxOWUxNWpheTI1MHkyZHFiZWV2bnMzYzEwNDhiY2FqZSZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/8RWjadE23KFyw/giphy.gif",
   "https://media2.giphy.com/media/v1.Y2lkPTc5MGI3NjExeGlvdzc2MXg1cGl3eWw5ZjhsbTE0ZGNxZHhpcTRyNzhnaWR2MmhyYSZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/lWinKsfTai2Bi/giphy.gif",
+  "https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExcnM5djQzb3Q0NG53MG83c3N6Zzhma3poMWxmYWM2bzExZnFtZWk0aSZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/iZpxtdURKd5LO/giphy.gif",
   "https://media2.giphy.com/media/v1.Y2lkPTc5MGI3NjExdzB6aTlqaHN6cmU3ZnQwbzViZHhyc2ZqZnpvYnc5aW85c3hhOGs0NiZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/pPH62kBeRY47UHh0gu/giphy.gif"
 ]);
 
@@ -372,7 +373,6 @@ export const INITIAL_REWARD_GIFS: string[] = [
   "https://media2.giphy.com/media/v1.Y2lkPTc5MGI3NjExdmc5NXU3cTlwY2Q0Z3NzZDNhb3AxMnIxN2N6Y3FvZHhwaXNqdmptbSZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/3EK9FfRBUrWoCoKObv/giphy.gif",
   "https://media1.giphy.com/media/v1.Y2lkPTc5MGI3NjExZXVpMTRnazlmOWhlbDdtdmRqMGdsdnB5anM0dWFiYWUwdGpoYmRzMyZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/CSym3LTjHKvUY94mmT/giphy.gif",
   "https://media2.giphy.com/media/v1.Y2lkPTc5MGI3NjExZzd0OThtYWE3emdwaWVwMTNpdnE4enk5bXdmdjZyb2RtdjhmMTU1ZCZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/5etWclPMB7yDtTdP4U/giphy.gif",
-  "https://media1.giphy.com/media/v1.Y2lkPTc5MGI3NjExbWl0aG1sdnc2dG93ZzlrMGowNjFqcXBpbXRsZ3RpZmloYTYzd29uayZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/l2RnI38InrsXbqDe0/giphy.gif",
   "https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExazZoMXRqYTFnbXY5d3Rmejk5cGx3czRzZ3R1ODFnZmVhM2gxaHNpbCZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/oVW4ztszdtmM0/giphy.gif",
   "https://media1.giphy.com/media/v1.Y2lkPTc5MGI3NjExODFrb2g4c3E3anJqa2NoenlrbTJjMnJ2cHIwbjgwN2FhdmNwc2dheiZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/rpTuD5q2rmHzq/giphy.gif",
   "https://media3.giphy.com/media/v1.Y2lkPTc5MGI3NjExNDIzN2M3bGN0cHdvdzA0NnhncGM5dzEweTN4MG8wODNvcXVvaGlsbCZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/lsITZlcqKCy6k/giphy.gif",
@@ -660,6 +660,7 @@ export const INITIAL_REWARD_GIFS: string[] = [
   "https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExd3ZyejM1anI0ZG9rN2I5cjU5MWZsOWp2bWxuZ2YwMHNjYmtoNGV5dCZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/7RdxQf15yUOJO27vvN/giphy.gif",
   "https://media3.giphy.com/media/v1.Y2lkPTc5MGI3NjExN3hvNGJuM3huZmR2Z3VkbzJwbXFkY2lob3hyZ2NoYTN2Z3R5d21rNCZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/avo5FT8Lxf4aahwl4k/giphy.gif",
   "https://media2.giphy.com/media/v1.Y2lkPTc5MGI3NjExeG1nd2V1eTYya3hoZHFodGlyenVjbm45OWN6M290dGptMGo2MjVpMyZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/oq7CJCmI4HGG6kp62U/giphy.gif",
+  "https://media1.giphy.com/media/v1.Y2lkPTc5MGI3NjExbHI4cXk3c3ZoYzJ2d2t4ZjVlaWI2dDJwc3ZqcjFybzV5d29mdWdoaiZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/cFkf2d0LDQtKBeUbx8/giphy.gif",
   "https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExeDNwanZmajNocGhvbTE1aXowbHhvZGRidzV0MXZ5bXk1bW0wODUxNSZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/Zz9Sg75B8D1MKtAQDJ/giphy.gif",
   "https://media3.giphy.com/media/v1.Y2lkPTc5MGI3NjExcXBtYnZwdTV1d3lhc3ZlcGZpdmFtcWY4em03ejZrd2NieXp3bTZqNiZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/sFnYrRMFNeWWzSuFtE/giphy.gif"
   

@@ -265,7 +265,10 @@ const VictoryModal: React.FC<VictoryModalProps> = React.memo(
                   {formatTime(completionTime)}
                 </span>
                 <span className="text-[11px] text-slate-400 tabular-nums">
-                  {Math.floor(completionTime / 60)}m {completionTime % 60}s · {completionTime.toLocaleString()}s total
+                  {completionTime >= 3600
+                    ? `${Math.floor(completionTime / 3600)}h ${Math.floor((completionTime % 3600) / 60)}m ${completionTime % 60}s`
+                    : `${Math.floor(completionTime / 60)}m ${completionTime % 60}s`}{' '}
+                  · {completionTime.toLocaleString()}s total
                 </span>
               </div>
 

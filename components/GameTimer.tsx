@@ -14,6 +14,12 @@ interface GameTimerProps {
 
 export const formatTime = (seconds: number): string => {
   const safeSeconds = Math.max(0, Math.floor(seconds));
+  if (safeSeconds >= 3600) {
+    const hours = Math.floor(safeSeconds / 3600);
+    const mins = Math.floor((safeSeconds % 3600) / 60);
+    const secs = safeSeconds % 60;
+    return `${hours}:${mins < 10 ? '0' : ''}${mins}:${secs < 10 ? '0' : ''}${secs}`;
+  }
   const mins = Math.floor(safeSeconds / 60);
   const secs = safeSeconds % 60;
   return `${mins < 10 ? '0' : ''}${mins}:${secs < 10 ? '0' : ''}${secs}`;
@@ -74,9 +80,21 @@ const GameTimer: React.FC<GameTimerProps> = React.memo(({ sessionId, isRunning, 
     };
   }, [isRunning, elapsedRef]);
 
+  const hasHours = timeElapsed >= 3600;
+
   return (
-    <div className={`col-span-1 flex items-center justify-center gap-2 bg-white/95 border ${theme.timerBoxBorder} py-2 rounded-lg shadow-[0_2px_6px_rgba(15,23,42,0.06),inset_0_1px_0_rgba(255,255,255,0.9)]`}>
-      <span className="text-sm font-mono font-extrabold text-slate-900 tabular-nums">{formatTime(timeElapsed)}</span>
+    <div
+      className={`col-span-1 flex items-center justify-center ${
+        hasHours ? 'gap-1 sm:gap-1.5 px-1' : 'gap-2'
+      } bg-white/95 border ${theme.timerBoxBorder} py-2 rounded-lg shadow-[0_2px_6px_rgba(15,23,42,0.06),inset_0_1px_0_rgba(255,255,255,0.9)]`}
+    >
+      <span
+        className={`${
+          hasHours ? 'text-xs sm:text-sm' : 'text-sm'
+        } font-mono font-extrabold text-slate-900 tabular-nums`}
+      >
+        {formatTime(timeElapsed)}
+      </span>
       <button
         onClick={onTogglePause}
         className={`text-slate-500 ${theme.timerBtnHover} transition-colors duration-150`}
