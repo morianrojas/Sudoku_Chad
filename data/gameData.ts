@@ -182,6 +182,10 @@ export const PERFECT_COMPLETION_VIDEO = "/assets/aistudio/roshi_especial_8163dd4
 export const PERFECT_COMPLETION_QUOTE =
   "Superó por completo mis enseñanzas hace mucho tiempo... Yo ya no tengo nada más que enseñarle como maestro, solo me queda observar hasta dónde es capaz de llegar.";
 
+export const IMPERFECT_COMPLETION_VIDEO = "/assets/aistudio/roshi_especial_2_1e72f9a6.mp4";
+export const IMPERFECT_COMPLETION_QUOTE =
+  "¡Esas son las bases del entrenamiento del Maestro Roshi para tener una buena condición!";
+
 export const ERROR_PENALTY_VIDEO = "/assets/aistudio/estupido_de0d2571.mp4";
 export const ERROR_PENALTY_MAIN_QUOTE =
   "Eres una verguenza para los saiyajins! un insecto como tu solo puede pertenecer a la clase baja";

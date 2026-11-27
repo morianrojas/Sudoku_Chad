@@ -32,6 +32,8 @@ import {
   SOUND_RANK_UP_GOHAN_CELL,
   PERFECT_COMPLETION_VIDEO,
   PERFECT_COMPLETION_QUOTE,
+  IMPERFECT_COMPLETION_VIDEO,
+  IMPERFECT_COMPLETION_QUOTE,
   ERROR_PENALTY_VIDEO,
   ERROR_PENALTY_MAIN_QUOTE,
   ERROR_PENALTY_QUOTES,
@@ -400,6 +402,7 @@ const App: React.FC = () => {
     xp: number;
     rankIndex?: number;
     isPerfectMastery?: boolean;
+    isTrainingCompletion?: boolean;
     isErrorPenalty?: boolean;
   } | null>(null);
 
@@ -656,6 +659,7 @@ const App: React.FC = () => {
     if (inMenu || !settings.enableVisualRewards) return;
     rankUpGifs.slice(0, 3).forEach(preloadImageUrl);
     preloadImageUrl(PERFECT_COMPLETION_VIDEO);
+    preloadImageUrl(IMPERFECT_COMPLETION_VIDEO);
     preloadImageUrl(ERROR_PENALTY_VIDEO);
   }, [inMenu, settings.enableVisualRewards, rankUpGifs, preloadImageUrl]);
 
@@ -882,6 +886,7 @@ const App: React.FC = () => {
     if (
       !showRewardScreen ||
       currentRewardData?.isPerfectMastery ||
+      currentRewardData?.isTrainingCompletion ||
       currentRewardData?.isErrorPenalty
     ) {
       return;
@@ -893,6 +898,7 @@ const App: React.FC = () => {
   }, [
     showRewardScreen,
     currentRewardData?.isPerfectMastery,
+    currentRewardData?.isTrainingCompletion,
     currentRewardData?.isErrorPenalty,
     settings.rewardDuration,
     handleCloseReward,
@@ -1328,6 +1334,7 @@ const App: React.FC = () => {
           xp: number;
           rankIndex?: number;
           isPerfectMastery?: boolean;
+          isTrainingCompletion?: boolean;
           isErrorPenalty?: boolean;
         };
         isRankUp: boolean;
@@ -1407,6 +1414,7 @@ const App: React.FC = () => {
               ).progressPercent;
 
               const isPerfectClear = isComplete && isCorrectHit && newSessionMistakes === 0;
+              const isMistakeClear = isComplete && isCorrectHit && newSessionMistakes > 0;
               if (settings.enableVisualRewards) {
                 if (isPerfectClear) {
                   queuedReward = {
@@ -1416,6 +1424,19 @@ const App: React.FC = () => {
                       xp: pointsGained,
                       rankIndex: isRankUpEvent ? newRankIndex : undefined,
                       isPerfectMastery: true,
+                    },
+                    isRankUp: true,
+                    rankUpSound: '',
+                  };
+                  rewardTriggered = true;
+                } else if (isMistakeClear) {
+                  queuedReward = {
+                    gif: IMPERFECT_COMPLETION_VIDEO,
+                    rewardData: {
+                      quote: IMPERFECT_COMPLETION_QUOTE,
+                      xp: pointsGained,
+                      rankIndex: isRankUpEvent ? newRankIndex : undefined,
+                      isTrainingCompletion: true,
                     },
                     isRankUp: true,
                     rankUpSound: '',
@@ -1462,11 +1483,31 @@ const App: React.FC = () => {
           } else {
             // Final contaminated cell can still complete the board and award the difficulty's max rank if within error limit
             const maxRankIndex = MAX_RANK_INDEX_BY_DIFFICULTY[gameState.difficulty];
-            if (canUnlockMaxRank && newRankIndex < maxRankIndex) {
+            const didRankUpOnFinalCell = canUnlockMaxRank && newRankIndex < maxRankIndex;
+            if (didRankUpOnFinalCell) {
               newRankIndex = maxRankIndex;
               logMsg = `PROMOTED to ${RANKS[newRankIndex].name}!`;
               logType = 'rank-up';
-              if (settings.enableVisualRewards) {
+            } else {
+              logMsg = `Placed ${num} - Correct (Contaminated, no XP)`;
+              logType = 'warning';
+            }
+
+            if (settings.enableVisualRewards) {
+              if (isComplete && isCorrectHit && newSessionMistakes > 0) {
+                queuedReward = {
+                  gif: IMPERFECT_COMPLETION_VIDEO,
+                  rewardData: {
+                    quote: IMPERFECT_COMPLETION_QUOTE,
+                    xp: 0,
+                    rankIndex: didRankUpOnFinalCell ? newRankIndex : undefined,
+                    isTrainingCompletion: true,
+                  },
+                  isRankUp: true,
+                  rankUpSound: '',
+                };
+                rewardTriggered = true;
+              } else if (didRankUpOnFinalCell) {
                 const { gif, sound } = getRankUpMedia();
                 if (gif) {
                   queuedReward = {
@@ -1482,9 +1523,6 @@ const App: React.FC = () => {
                   rewardTriggered = true;
                 }
               }
-            } else {
-              logMsg = `Placed ${num} - Correct (Contaminated, no XP)`;
-              logType = 'warning';
             }
             newRankProgress = getRankProgressInfo(
               newScore,
@@ -1625,7 +1663,11 @@ const App: React.FC = () => {
 
           if (rewardToOpen) {
             setCurrentGif(rewardToOpen.gif);
-            if (!rewardToOpen.rewardData.isPerfectMastery && !rewardToOpen.rewardData.isErrorPenalty) {
+            if (
+              !rewardToOpen.rewardData.isPerfectMastery &&
+              !rewardToOpen.rewardData.isTrainingCompletion &&
+              !rewardToOpen.rewardData.isErrorPenalty
+            ) {
               setLastPlayedGif(rewardToOpen.gif);
             }
             setCurrentRewardData(rewardToOpen.rewardData);
@@ -1653,7 +1695,11 @@ const App: React.FC = () => {
       } else {
         if (queuedReward) {
           setCurrentGif(queuedReward.gif);
-          if (!queuedReward.rewardData.isPerfectMastery && !queuedReward.rewardData.isErrorPenalty) {
+          if (
+            !queuedReward.rewardData.isPerfectMastery &&
+            !queuedReward.rewardData.isTrainingCompletion &&
+            !queuedReward.rewardData.isErrorPenalty
+          ) {
             setLastPlayedGif(queuedReward.gif);
           }
           setCurrentRewardData(queuedReward.rewardData);
@@ -1847,13 +1893,42 @@ const App: React.FC = () => {
         unitAnimTimeoutRef.current = null;
         setUnitClearAnim(null);
         if (isComplete) {
-          setShowVictoryModal(true);
+          if (gameState.sessionMistakes > 0 && settings.enableVisualRewards) {
+            setCurrentGif(IMPERFECT_COMPLETION_VIDEO);
+            setCurrentRewardData({
+              quote: IMPERFECT_COMPLETION_QUOTE,
+              xp: 0,
+              isTrainingCompletion: true,
+            });
+            setIsVictoryQueued(true);
+            setShowRewardScreen(true);
+          } else {
+            setShowVictoryModal(true);
+          }
         }
       }, UNIT_ANIM_DURATION_MS);
     } else if (isComplete) {
-      setShowVictoryModal(true);
+      if (gameState.sessionMistakes > 0 && settings.enableVisualRewards) {
+        setCurrentGif(IMPERFECT_COMPLETION_VIDEO);
+        setCurrentRewardData({
+          quote: IMPERFECT_COMPLETION_QUOTE,
+          xp: 0,
+          isTrainingCompletion: true,
+        });
+        setIsVictoryQueued(true);
+        setShowRewardScreen(true);
+      } else {
+        setShowVictoryModal(true);
+      }
     }
-  }, [gameState, selectedCell, unitClearAnim, settings.enableRewardSounds, settings.volumeRewardMain]);
+  }, [
+    gameState,
+    selectedCell,
+    unitClearAnim,
+    settings.enableRewardSounds,
+    settings.enableVisualRewards,
+    settings.volumeRewardMain,
+  ]);
 
   const handleUndo = useCallback(() => {
     if (unitClearAnim) return;
@@ -3052,6 +3127,7 @@ const App: React.FC = () => {
               totalXp={gameState.score}
               rankIndex={currentRewardData.rankIndex}
               isPerfectMastery={currentRewardData.isPerfectMastery}
+              isTrainingCompletion={currentRewardData.isTrainingCompletion}
               isErrorPenalty={currentRewardData.isErrorPenalty}
               rewardDurationMs={settings.rewardDuration}
               showTimerBar={settings.showRewardTimerBar}

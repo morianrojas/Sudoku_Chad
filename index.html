@@ -424,6 +424,118 @@
         will-change: transform, opacity;
       }
 
+      /* === EXCLUSIVE TURTLE SCHOOL SUNRISE (COMPLETION WITH MISTAKES) CHOREOGRAPHY === */
+      @keyframes chad-training-sun-rise {
+        0%, 100% {
+          opacity: 0.72;
+          transform: translateY(10px) scale(0.95);
+        }
+        50% {
+          opacity: 0.96;
+          transform: translateY(-6px) scale(1.06);
+        }
+      }
+      @keyframes chad-training-ray-sweep {
+        0% {
+          transform: rotate(0deg) scale(1);
+        }
+        100% {
+          transform: rotate(360deg) scale(1);
+        }
+      }
+      @keyframes chad-training-pixel-float {
+        0% {
+          opacity: 0;
+          transform: translate3d(0, 0, 0) scale(0.6);
+        }
+        12% {
+          opacity: 1;
+        }
+        25% {
+          transform: translate3d(var(--tr-dx, 16px), -24vh, 0) scale(1.2);
+        }
+        50% {
+          opacity: 0.95;
+          transform: translate3d(calc(var(--tr-dx, 16px) * -0.8), -52vh, 0) scale(0.95);
+        }
+        75% {
+          opacity: 0.85;
+          transform: translate3d(var(--tr-dx, 16px), -82vh, 0) scale(1.15);
+        }
+        100% {
+          opacity: 0;
+          transform: translate3d(0, -112vh, 0) scale(0.5);
+        }
+      }
+      @keyframes chad-training-arcade-pop {
+        0% {
+          opacity: 0;
+          transform: translateY(28px) scale(0.76);
+          filter: brightness(1.35);
+        }
+        55% {
+          opacity: 1;
+          transform: translateY(-6px) scale(1.04);
+          filter: brightness(1.05);
+        }
+        80% {
+          transform: translateY(2px) scale(0.99);
+        }
+        100% {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+          filter: brightness(1);
+        }
+      }
+      @keyframes chad-training-frame-glow {
+        0%, 100% {
+          box-shadow: 0 0 32px rgba(251, 146, 60, 0.52), 0 0 68px rgba(56, 189, 248, 0.34), 0 0 18px rgba(250, 204, 21, 0.35);
+        }
+        50% {
+          box-shadow: 0 0 50px rgba(249, 115, 22, 0.8), 0 0 94px rgba(34, 211, 238, 0.48), 0 0 28px rgba(253, 224, 71, 0.58);
+        }
+      }
+      @keyframes chad-training-title-step {
+        0% {
+          opacity: 0;
+          transform: translateY(-14px) scale(0.92);
+        }
+        65% {
+          opacity: 1;
+          transform: translateY(3px) scale(1.03);
+        }
+        100% {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+        }
+      }
+      .anim-training-sun {
+        animation: chad-training-sun-rise 5.2s ease-in-out infinite;
+        will-change: transform, opacity;
+      }
+      .anim-training-rays {
+        animation: chad-training-ray-sweep 28s linear infinite;
+        will-change: transform;
+      }
+      .anim-training-spark {
+        animation-name: chad-training-pixel-float;
+        animation-timing-function: ease-in-out;
+        animation-iteration-count: infinite;
+        animation-fill-mode: both;
+        will-change: transform, opacity;
+      }
+      .anim-training-video-entry {
+        animation: chad-training-arcade-pop 0.62s cubic-bezier(0.22, 1, 0.36, 1) both;
+        will-change: transform, opacity;
+      }
+      .anim-training-frame {
+        animation: chad-training-frame-glow 2.1s ease-in-out infinite;
+      }
+      .anim-training-title {
+        animation: chad-training-title-step 0.56s cubic-bezier(0.22, 1, 0.36, 1) both;
+        will-change: transform, opacity;
+      }
+
       /* === 6 NORMAL REWARD PRESETS (TEXT + GIF + PARTICLES) === */
       /* 1. Titan Surge (Elastic Rebound + Levitate + Ember Drift) */
       @keyframes chad-text-titan-surge {
@@ -823,7 +935,13 @@
         .anim-penalty-slash-b,
         .anim-penalty-frame,
         .anim-penalty-video-entry,
-        .anim-penalty-quote {
+        .anim-penalty-quote,
+        .anim-training-sun,
+        .anim-training-rays,
+        .anim-training-spark,
+        .anim-training-video-entry,
+        .anim-training-frame,
+        .anim-training-title {
           animation: none !important;
         }
       }

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { RANKS } from '../data/gameData';
-import { AlertTriangle, Crown, FastForward, Flame, Sparkles, VolumeX, Zap } from 'lucide-react';
+import { AlertTriangle, Crown, FastForward, Flame, Sparkles, Sun, VolumeX, Zap } from 'lucide-react';
 
 interface RewardOverlayProps {
   gifUrl: string;
@@ -9,6 +9,7 @@ interface RewardOverlayProps {
   totalXp?: number;
   rankIndex?: number;
   isPerfectMastery?: boolean;
+  isTrainingCompletion?: boolean;
   isErrorPenalty?: boolean;
   rewardDurationMs: number;
   showTimerBar?: boolean;
@@ -472,6 +473,28 @@ const parsePenaltyQuote = (raw: string): { speaker: string | null; text: string 
   return { speaker: null, text: raw.startsWith('«') ? raw : `«${raw}»` };
 };
 
+// Exclusive 26 Retro 8-Bit Kame House Sunrise Pixel Sparks for Completion with Mistakes
+const TRAINING_PIXEL_SPARKS = Array.from({ length: 26 }, (_, i) => {
+  const dir = i % 2 === 0 ? 1 : -1;
+  const size = 5 + (i % 3) * 2;
+  return {
+    id: i,
+    left: `${4 + ((i * 3.7) % 92)}%`,
+    size: `${size}px`,
+    dx: `${dir * (12 + (i % 5) * 6)}px`,
+    duration: `${1.8 + (i % 6) * 0.24}s`,
+    delay: `${-((i % 7) * 0.28)}s`,
+    color:
+      i % 4 === 0
+        ? 'bg-orange-400 shadow-[0_0_12px_rgba(251,146,60,0.95)]'
+        : i % 4 === 1
+          ? 'bg-amber-300 shadow-[0_0_12px_rgba(252,211,77,0.95)]'
+          : i % 4 === 2
+            ? 'bg-cyan-300 shadow-[0_0_12px_rgba(103,232,249,0.95)]'
+            : 'bg-white shadow-[0_0_10px_rgba(255,255,255,0.95)]',
+  };
+});
+
 const NormalParticlesLayer: React.FC<{ variant: ParticleVariant }> = React.memo(({ variant }) => {
   switch (variant) {
     case 'embers':
@@ -609,6 +632,7 @@ const RewardOverlay: React.FC<RewardOverlayProps> = React.memo(
     totalXp,
     rankIndex,
     isPerfectMastery = false,
+    isTrainingCompletion = false,
     isErrorPenalty = false,
     rewardDurationMs,
     showTimerBar = false,
@@ -620,7 +644,9 @@ const RewardOverlay: React.FC<RewardOverlayProps> = React.memo(
     const rankDef = isRankUp ? RANKS[rankIndex] : null;
     const [crestImgFailed, setCrestImgFailed] = useState(false);
     const [activePreset] = useState<NormalRewardPresetId>(() =>
-      isRankUp || isPerfectMastery || isErrorPenalty ? 'titan-surge' : popNextRewardPreset()
+      isRankUp || isPerfectMastery || isTrainingCompletion || isErrorPenalty
+        ? 'titan-surge'
+        : popNextRewardPreset()
     );
 
     useEffect(() => {
@@ -632,9 +658,11 @@ const RewardOverlay: React.FC<RewardOverlayProps> = React.memo(
         ? 'error-penalty'
         : isPerfectMastery
           ? 'perfect-mastery'
-          : isRankUp
-            ? `rank-${rankIndex}`
-            : activePreset
+          : isTrainingCompletion
+            ? 'training-completion'
+            : isRankUp
+              ? `rank-${rankIndex}`
+              : activePreset
     }-${gifUrl}-${xp}`;
 
     if (isErrorPenalty) {
@@ -761,6 +789,139 @@ const RewardOverlay: React.FC<RewardOverlayProps> = React.memo(
                 <FastForward size={15} />
               </button>
             </div>
+          </div>
+        </div>
+      );
+    }
+
+    if (isTrainingCompletion) {
+      return (
+        <div
+          className="fixed inset-0 z-[60] flex flex-col items-center justify-center bg-[#041322]/95 p-4 overflow-hidden anim-reward-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Kame House training completion reward"
+        >
+          {/* Exclusive Kame House Rising Sun & Ocean Rays Backdrop */}
+          <div
+            className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden"
+            aria-hidden="true"
+          >
+            <div
+              className="absolute inset-0"
+              style={{
+                background:
+                  'radial-gradient(circle at 50% 56%, rgba(251,146,60,0.34), rgba(250,204,21,0.16) 36%, rgba(14,165,233,0.18) 62%, transparent 82%)',
+              }}
+            />
+            <div
+              className="w-[420px] h-[420px] sm:w-[560px] sm:h-[560px] rounded-full blur-2xl anim-training-sun"
+              style={{
+                background:
+                  'radial-gradient(circle, rgba(253,224,71,0.36) 0%, rgba(249,115,22,0.24) 45%, transparent 72%)',
+              }}
+            />
+            <div
+              className="absolute w-[140vmax] h-[140vmax] opacity-[0.14] anim-training-rays"
+              style={{
+                background:
+                  'repeating-conic-gradient(from 0deg, rgba(253,224,71,0.45) 0deg 10deg, transparent 10deg 25deg)',
+              }}
+            />
+          </div>
+
+          {/* Layer 1: Exclusive 26 Retro 8-Bit Pixel Sparks */}
+          <div className="pointer-events-none absolute inset-0 overflow-hidden z-[1]" aria-hidden="true">
+            {TRAINING_PIXEL_SPARKS.map((spark) => (
+              <span
+                key={spark.id}
+                className={`block absolute -bottom-[4vh] rounded-[2px] anim-training-spark ${spark.color}`}
+                style={
+                  {
+                    left: spark.left,
+                    width: spark.size,
+                    height: spark.size,
+                    '--tr-dx': spark.dx,
+                    animationDuration: spark.duration,
+                    animationDelay: spark.delay,
+                  } as React.CSSProperties
+                }
+              />
+            ))}
+          </div>
+
+          {/* Layer 2: Turtle School Header & Motto */}
+          <div
+            key={`training-title-${animInstanceKey}`}
+            className="relative z-10 text-center max-w-2xl w-full px-3 mb-3 sm:mb-4 flex flex-col items-center anim-training-title"
+          >
+            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-orange-500/20 border border-amber-300/55 text-amber-200 text-[11px] font-black uppercase tracking-[0.22em] mb-2 shadow-[0_0_20px_rgba(251,146,60,0.3)]">
+              <Sun size={13} className="text-amber-300" />
+              <span>KAME HOUSE • ENTRENAMIENTO COMPLETADO</span>
+              {rankDef && (
+                <>
+                  <span className="text-orange-300/60">•</span>
+                  <span className="text-cyan-300">{rankDef.name}</span>
+                </>
+              )}
+            </div>
+
+            <p className="text-sm sm:text-lg font-extrabold italic leading-relaxed text-transparent bg-clip-text bg-gradient-to-r from-amber-100 via-yellow-200 to-cyan-200 drop-shadow-[0_2px_12px_rgba(251,146,60,0.4)] max-w-xl">
+              «{quote}»
+            </p>
+          </div>
+
+          {/* Layer 3: Retro Beach Training Video Stage */}
+          <div
+            key={`training-video-${animInstanceKey}`}
+            className="relative z-10 anim-training-video-entry"
+          >
+            <div className="rounded-xl overflow-hidden border-2 border-amber-300/85 bg-slate-950 anim-training-frame">
+              {gifUrl &&
+                (isVideoMedia(gifUrl) ? (
+                  <RewardVideo
+                    src={gifUrl}
+                    enableSound={enableSound}
+                    volumePercent={volumePercent}
+                    loop={false}
+                    onVideoEnded={onClose}
+                    className="block max-w-[88vw] max-h-[44vh] sm:max-h-[48vh] w-auto h-auto object-contain"
+                  />
+                ) : (
+                  <img
+                    src={gifUrl}
+                    alt="Kame House Training Complete"
+                    referrerPolicy="no-referrer"
+                    className="block max-w-[88vw] max-h-[44vh] sm:max-h-[48vh] w-auto h-auto object-contain"
+                  />
+                ))}
+            </div>
+          </div>
+
+          {/* Layer 4: XP Summary + Skip to Stats */}
+          <div
+            key={`training-xp-${animInstanceKey}`}
+            className="relative z-10 mt-3.5 sm:mt-5 flex flex-col items-center gap-3"
+          >
+            <div className="inline-flex items-center gap-2.5 px-5 py-2 rounded-xl bg-slate-950/90 border border-amber-300/50 shadow-[0_0_24px_rgba(251,146,60,0.28)] text-sm sm:text-base font-extrabold tracking-wide text-slate-100 tabular-nums">
+              <span className="text-amber-300">
+                {xp > 0 ? `+${xp} XP` : 'BOARD COMPLETE'}
+              </span>
+              {totalXp !== undefined && (
+                <>
+                  <span className="text-slate-600">|</span>
+                  <span className="text-cyan-200">Total: {totalXp.toLocaleString()} XP</span>
+                </>
+              )}
+            </div>
+
+            <button
+              onClick={onClose}
+              className="pointer-events-auto min-h-[44px] px-6 py-2.5 rounded-xl bg-orange-500/20 hover:bg-orange-500/30 text-white font-bold uppercase tracking-widest text-xs sm:text-sm border border-amber-300/50 backdrop-blur-sm transition-all active:scale-95 flex items-center gap-2 whitespace-nowrap anim-rank-btn"
+            >
+              <span>Skip to Stats</span>
+              <FastForward size={15} />
+            </button>
           </div>
         </div>
       );
