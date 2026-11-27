@@ -127,10 +127,10 @@ export const RANK_UP_GIFS: string[] = [
   "https://media2.giphy.com/media/v1.Y2lkPTc5MGI3NjExYWxnN2o5bnJ5eml6aGNsbGNxM29icGg3cDUxaGVjaXAxN3BqdHNuMCZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/o3zAddWekLobWrFGrV/giphy.gif",
   "https://media4.giphy.com/media/v1.Y2lkPTc5MGI3NjExM2c0aTYxMTFmamxjNHZlM2tjZWR6ZDcxNm53N3huYm1kcGNqb2hseiZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/A00IVuIaftETlGMhAq/giphy.gif",
   "https://media1.giphy.com/media/v1.Y2lkPTc5MGI3NjExbmcxOWhnNHhiOGF1dGR6OXB2MjB1dWp4NDJkM20yZWozaXAzbXU0NCZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/cG9ZsB2efsb7KH9sdv/giphy.gif",
-  "https://media2.giphy.com/media/v1.Y2lkPTc5MGI3NjExdzB6aTlqaHN6cmU3ZnQwbzViZHhyc2ZqZnpvYnc5aW85c3hhOGs0NiZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/pPH62kBeRY47UHh0gu/giphy.gif",
-  "https://media2.giphy.com/media/v1.Y2lkPTc5MGI3NjExdzB6aTlqaHN6cmU3ZnQwbzViZHhyc2ZqZnpvYnc5aW85c3hhOGs0NiZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/pPH62kBeRY47UHh0gu/giphy.gif",
-  "https://media2.giphy.com/media/v1.Y2lkPTc5MGI3NjExdzB6aTlqaHN6cmU3ZnQwbzViZHhyc2ZqZnpvYnc5aW85c3hhOGs0NiZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/pPH62kBeRY47UHh0gu/giphy.gif",
-  "https://media2.giphy.com/media/v1.Y2lkPTc5MGI3NjExdzB6aTlqaHN6cmU3ZnQwbzViZHhyc2ZqZnpvYnc5aW85c3hhOGs0NiZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/pPH62kBeRY47UHh0gu/giphy.gif",
+  "/assets/aistudio/gohan_grito_2f2eb500.mp4",
+  "/assets/aistudio/gohan_grito_2f2eb500.mp4",
+  "/assets/aistudio/gohan_grito_2f2eb500.mp4",
+  "/assets/aistudio/gohan_grito_2f2eb500.mp4",
   "https://media3.giphy.com/media/v1.Y2lkPTc5MGI3NjExbzM2anBrcHhyaWNzMWVmZG56dWtwczM5dGl2ZHcwa3plaHJidzFnNCZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/421X0KMsZcy2XQZ6kC/giphy.gif",
   "https://media3.giphy.com/media/v1.Y2lkPTc5MGI3NjExMzU2Z3dxOXFmZ3JpenkzZXRrY2V0NXh2ZnptamgxZms3dGIycXR1NCZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/w1HvP1UoXDsdQUxEpj/giphy.gif",
   "https://media1.giphy.com/media/v1.Y2lkPTc5MGI3NjExcXFxZWh6bXFvdjRlbjdibWZvbDR4anN2eG02ZmEycnVjZHl6c2dkZyZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/MNzgfUdRYh2PtCtx3i/giphy.gif",
@@ -176,12 +176,13 @@ export const RANK_UP_SAJAYIN8_GIFS: ReadonlySet<string> = new Set([
 
 export const SOUND_RANK_UP_SAJAYIN8 = "https://www.myinstants.com/media/sounds/dbz-sajayin-8.mp3";
 
+export const RANK_UP_GOHAN_GRITO_VIDEO = "/assets/aistudio/gohan_grito_2f2eb500.mp4";
+
 export const RANK_UP_SAJAYIN7_GIFS: ReadonlySet<string> = new Set([
   "https://media1.giphy.com/media/v1.Y2lkPTc5MGI3NjExZ2ZrMWMxenNmdXpkcTFkazQ5ZDlkYTFrNWF0aWw4eXNhaDkwNjdwNSZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/dFhhNrjqikhC8/giphy.gif",
   "https://media3.giphy.com/media/v1.Y2lkPTc5MGI3NjExdWczbzJ6bmwxOWUxNWpheTI1MHkyZHFiZWV2bnMzYzEwNDhiY2FqZSZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/8RWjadE23KFyw/giphy.gif",
   "https://media2.giphy.com/media/v1.Y2lkPTc5MGI3NjExeGlvdzc2MXg1cGl3eWw5ZjhsbTE0ZGNxZHhpcTRyNzhnaWR2MmhyYSZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/lWinKsfTai2Bi/giphy.gif",
-  "https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExcnM5djQzb3Q0NG53MG83c3N6Zzhma3poMWxmYWM2bzExZnFtZWk0aSZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/iZpxtdURKd5LO/giphy.gif",
-  "https://media2.giphy.com/media/v1.Y2lkPTc5MGI3NjExdzB6aTlqaHN6cmU3ZnQwbzViZHhyc2ZqZnpvYnc5aW85c3hhOGs0NiZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/pPH62kBeRY47UHh0gu/giphy.gif"
+  "https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExcnM5djQzb3Q0NG53MG83c3N6Zzhma3poMWxmYWM2bzExZnFtZWk0aSZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/iZpxtdURKd5LO/giphy.gif"
 ]);
 
 export const SOUND_RANK_UP_SAJAYIN7 = "https://www.myinstants.com/media/sounds/dbz-sajayin-7.mp3";

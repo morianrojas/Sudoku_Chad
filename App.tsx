@@ -25,6 +25,7 @@ import {
   SOUND_RANK_UP_SAJAYIN8,
   RANK_UP_SAJAYIN7_GIFS,
   SOUND_RANK_UP_SAJAYIN7,
+  RANK_UP_GOHAN_GRITO_VIDEO,
   RANK_UP_X3_KAMEHA_GIFS,
   SOUND_RANK_UP_X3_KAMEHA,
   RANK_UP_GOHAN_CELL_GIFS,
@@ -593,10 +594,16 @@ const App: React.FC = () => {
     }
   }, [gifBuffer, activeGifList.length, pickRandomGif, settings.enableVisualRewards]);
 
-  // Deduplicated JS Image preloader (replaces duplicate hidden DOM elements)
+  // Deduplicated JS Image / Video preloader (replaces duplicate hidden DOM elements)
   const preloadImageUrl = useCallback((url: string) => {
     if (!url || preloadedUrlsRef.current.has(url)) return;
     preloadedUrlsRef.current.add(url);
+    if (/\.(mp4|webm|ogg)(\?.*)?$/i.test(url)) {
+      const video = document.createElement('video');
+      video.preload = 'auto';
+      video.src = url;
+      return;
+    }
     const img = new Image();
     img.decoding = 'async';
     img.src = url;
@@ -729,6 +736,9 @@ const App: React.FC = () => {
       setRankUpSpecialSounds(
         nextSpecial.length === 0 ? [...RANK_UP_SPECIAL_SOUNDS] : nextSpecial
       );
+    } else if (selectedGif === RANK_UP_GOHAN_GRITO_VIDEO) {
+      // Video includes its own audio track; skip external rank-up MP3 playback
+      selectedSound = '';
     } else if (RANK_UP_SAJAYIN8_GIFS.has(selectedGif)) {
       selectedSound = SOUND_RANK_UP_SAJAYIN8;
     } else if (RANK_UP_SAJAYIN7_GIFS.has(selectedGif)) {
@@ -2923,6 +2933,8 @@ const App: React.FC = () => {
               rankIndex={currentRewardData.rankIndex}
               rewardDurationMs={settings.rewardDuration}
               showTimerBar={settings.showRewardTimerBar}
+              enableSound={settings.enableRewardSounds}
+              volumePercent={settings.volumeRewardMain}
               onClose={handleCloseReward}
             />
           )}

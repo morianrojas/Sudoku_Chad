@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { RANKS } from '../data/gameData';
 import { Crown, FastForward, Flame } from 'lucide-react';
 
@@ -10,8 +10,53 @@ interface RewardOverlayProps {
   rankIndex?: number;
   rewardDurationMs: number;
   showTimerBar?: boolean;
+  enableSound?: boolean;
+  volumePercent?: number;
   onClose: () => void;
 }
+
+const isVideoMedia = (url: string): boolean => /\.(mp4|webm|ogg)(\?.*)?$/i.test(url);
+
+const RewardVideo: React.FC<{
+  src: string;
+  className: string;
+  enableSound: boolean;
+  volumePercent: number;
+}> = ({ src, className, enableSound, volumePercent }) => {
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    video.volume = Math.max(0, Math.min(1, volumePercent / 100));
+    video.muted = !enableSound;
+    video.currentTime = 0;
+    const playPromise = video.play();
+    if (playPromise !== undefined) {
+      playPromise.catch(() => {
+        if (!videoRef.current) return;
+        videoRef.current.muted = true;
+        videoRef.current.play().catch(() => {});
+      });
+    }
+    return () => {
+      video.pause();
+      video.currentTime = 0;
+    };
+  }, [src, enableSound, volumePercent]);
+
+  return (
+    <video
+      ref={videoRef}
+      src={src}
+      autoPlay
+      loop
+      playsInline
+      muted={!enableSound}
+      className={className}
+    />
+  );
+};
 
 type NormalRewardPresetId =
   | 'titan-surge'
@@ -424,7 +469,18 @@ const NormalParticlesLayer: React.FC<{ variant: ParticleVariant }> = React.memo(
 NormalParticlesLayer.displayName = 'NormalParticlesLayer';
 
 const RewardOverlay: React.FC<RewardOverlayProps> = React.memo(
-  ({ gifUrl, quote, xp, totalXp, rankIndex, rewardDurationMs, showTimerBar = false, onClose }) => {
+  ({
+    gifUrl,
+    quote,
+    xp,
+    totalXp,
+    rankIndex,
+    rewardDurationMs,
+    showTimerBar = false,
+    enableSound = true,
+    volumePercent = 60,
+    onClose,
+  }) => {
     const isRankUp = rankIndex !== undefined;
     const rankDef = isRankUp ? RANKS[rankIndex] : null;
     const [crestImgFailed, setCrestImgFailed] = useState(false);
@@ -525,14 +581,22 @@ const RewardOverlay: React.FC<RewardOverlayProps> = React.memo(
             className="relative z-10 anim-rank-gif-entry"
           >
             <div className="rounded-xl overflow-hidden border-2 border-amber-400/80 bg-slate-950 anim-rank-gif-pulse">
-              {gifUrl && (
-                <img
-                  src={gifUrl}
-                  alt="Rank Up Reward"
-                  referrerPolicy="no-referrer"
-                  className="block max-w-[85vw] max-h-[48vh] w-auto h-auto object-contain"
-                />
-              )}
+              {gifUrl &&
+                (isVideoMedia(gifUrl) ? (
+                  <RewardVideo
+                    src={gifUrl}
+                    enableSound={enableSound}
+                    volumePercent={volumePercent}
+                    className="block max-w-[85vw] max-h-[48vh] w-auto h-auto object-contain"
+                  />
+                ) : (
+                  <img
+                    src={gifUrl}
+                    alt="Rank Up Reward"
+                    referrerPolicy="no-referrer"
+                    className="block max-w-[85vw] max-h-[48vh] w-auto h-auto object-contain"
+                  />
+                ))}
               {showTimerBar && (
                 <div className="w-full h-1.5 bg-slate-800 overflow-hidden" aria-hidden="true">
                   <div
@@ -619,14 +683,22 @@ const RewardOverlay: React.FC<RewardOverlayProps> = React.memo(
         >
           <div className={theme.gifIdleClass}>
             <div className={`rounded-xl overflow-hidden border-2 bg-slate-950 ${theme.gifFrameClass}`}>
-              {gifUrl && (
-                <img
-                  src={gifUrl}
-                  alt="Reward"
-                  referrerPolicy="no-referrer"
-                  className="block max-w-[85vw] max-h-[50vh] w-auto h-auto object-contain"
-                />
-              )}
+              {gifUrl &&
+                (isVideoMedia(gifUrl) ? (
+                  <RewardVideo
+                    src={gifUrl}
+                    enableSound={enableSound}
+                    volumePercent={volumePercent}
+                    className="block max-w-[85vw] max-h-[50vh] w-auto h-auto object-contain"
+                  />
+                ) : (
+                  <img
+                    src={gifUrl}
+                    alt="Reward"
+                    referrerPolicy="no-referrer"
+                    className="block max-w-[85vw] max-h-[50vh] w-auto h-auto object-contain"
+                  />
+                ))}
               {showTimerBar && (
                 <div className="w-full h-1.5 bg-slate-800 overflow-hidden" aria-hidden="true">
                   <div
