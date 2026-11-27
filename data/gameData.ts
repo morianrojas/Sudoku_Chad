@@ -186,6 +186,10 @@ export const IMPERFECT_COMPLETION_VIDEO = "/assets/aistudio/roshi_especial_2_1e7
 export const IMPERFECT_COMPLETION_QUOTE =
   "¡Esas son las bases del entrenamiento del Maestro Roshi para tener una buena condición!";
 
+export const SURRENDER_PENALTY_VIDEO = "/assets/aistudio/rendirse_9bf215da.mp4";
+export const SURRENDER_PENALTY_QUOTE =
+  "Asi que decidiste tomar el camino facil, ante la adversidad decidiste permanecer como un guerrero de clase baja";
+
 export const ERROR_PENALTY_VIDEO = "/assets/aistudio/estupido_de0d2571.mp4";
 export const ERROR_PENALTY_MAIN_QUOTE =
   "Eres una verguenza para los saiyajins! un insecto como tu solo puede pertenecer a la clase baja";

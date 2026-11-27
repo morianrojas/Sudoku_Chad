@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { RANKS } from '../data/gameData';
-import { AlertTriangle, Crown, FastForward, Flame, Sparkles, Sun, VolumeX, Zap } from 'lucide-react';
+import { AlertTriangle, Crown, FastForward, Flame, ShieldAlert, Sparkles, Sun, VolumeX, Zap } from 'lucide-react';
 
 interface RewardOverlayProps {
   gifUrl: string;
@@ -11,6 +11,8 @@ interface RewardOverlayProps {
   isPerfectMastery?: boolean;
   isTrainingCompletion?: boolean;
   isErrorPenalty?: boolean;
+  isSurrenderPenalty?: boolean;
+  surrenderReason?: 'new-game' | 'undo';
   rewardDurationMs: number;
   showTimerBar?: boolean;
   enableSound?: boolean;
@@ -495,6 +497,30 @@ const TRAINING_PIXEL_SPARKS = Array.from({ length: 26 }, (_, i) => {
   };
 });
 
+// Exclusive 30 Legendary Emerald & Lime Ki Sparks for Surrender / Repeated Undo
+const SURRENDER_EMERALD_SPARKS = Array.from({ length: 30 }, (_, i) => {
+  const dir = i % 2 === 0 ? 1 : -1;
+  return {
+    id: i,
+    left: `${2.5 + ((i * 3.25) % 95)}%`,
+    width: `${3 + (i % 4)}px`,
+    height: `${15 + (i % 5) * 4}px`,
+    dx1: `${dir * (16 + (i % 4) * 8)}px`,
+    dx2: `${-dir * (14 + (i % 5) * 6)}px`,
+    dx3: `${dir * (10 + (i % 3) * 7)}px`,
+    duration: `${1.15 + (i % 6) * 0.16}s`,
+    delay: `${-((i % 9) * 0.18)}s`,
+    color:
+      i % 4 === 0
+        ? 'bg-emerald-400 shadow-[0_0_14px_rgba(52,211,153,0.98)]'
+        : i % 4 === 1
+          ? 'bg-lime-300 shadow-[0_0_14px_rgba(190,242,100,0.96)]'
+          : i % 4 === 2
+            ? 'bg-green-500 shadow-[0_0_14px_rgba(34,197,94,0.98)]'
+            : 'bg-emerald-100 shadow-[0_0_12px_rgba(209,250,229,0.94)]',
+  };
+});
+
 const NormalParticlesLayer: React.FC<{ variant: ParticleVariant }> = React.memo(({ variant }) => {
   switch (variant) {
     case 'embers':
@@ -634,6 +660,8 @@ const RewardOverlay: React.FC<RewardOverlayProps> = React.memo(
     isPerfectMastery = false,
     isTrainingCompletion = false,
     isErrorPenalty = false,
+    isSurrenderPenalty = false,
+    surrenderReason = 'new-game',
     rewardDurationMs,
     showTimerBar = false,
     enableSound = true,
@@ -644,7 +672,11 @@ const RewardOverlay: React.FC<RewardOverlayProps> = React.memo(
     const rankDef = isRankUp ? RANKS[rankIndex] : null;
     const [crestImgFailed, setCrestImgFailed] = useState(false);
     const [activePreset] = useState<NormalRewardPresetId>(() =>
-      isRankUp || isPerfectMastery || isTrainingCompletion || isErrorPenalty
+      isRankUp ||
+      isPerfectMastery ||
+      isTrainingCompletion ||
+      isErrorPenalty ||
+      isSurrenderPenalty
         ? 'titan-surge'
         : popNextRewardPreset()
     );
@@ -654,16 +686,144 @@ const RewardOverlay: React.FC<RewardOverlayProps> = React.memo(
     }, [rankDef?.img]);
 
     const animInstanceKey = `${
-      isErrorPenalty
-        ? 'error-penalty'
-        : isPerfectMastery
-          ? 'perfect-mastery'
-          : isTrainingCompletion
-            ? 'training-completion'
-            : isRankUp
-              ? `rank-${rankIndex}`
-              : activePreset
+      isSurrenderPenalty
+        ? 'surrender-penalty'
+        : isErrorPenalty
+          ? 'error-penalty'
+          : isPerfectMastery
+            ? 'perfect-mastery'
+            : isTrainingCompletion
+              ? 'training-completion'
+              : isRankUp
+                ? `rank-${rankIndex}`
+                : activePreset
     }-${gifUrl}-${xp}`;
+
+    if (isSurrenderPenalty) {
+      return (
+        <div
+          className="fixed inset-0 z-[60] flex flex-col items-center justify-center bg-[#020804]/95 p-4 overflow-hidden anim-reward-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Surrender or repeated undo penalty notification"
+        >
+          {/* Exclusive Legendary Emerald Pillar & Toxic Shockwave Rings */}
+          <div
+            className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden"
+            aria-hidden="true"
+          >
+            <div
+              className="absolute inset-0"
+              style={{
+                background:
+                  'radial-gradient(circle at 50% 52%, rgba(34,197,94,0.34), rgba(16,185,129,0.2) 40%, rgba(20,83,45,0.18) 64%, transparent 82%)',
+              }}
+            />
+            <div
+              className="absolute inset-y-0 w-44 sm:w-72 blur-2xl anim-surrender-beam"
+              style={{
+                background:
+                  'linear-gradient(180deg, rgba(163,230,53,0.18) 0%, rgba(34,197,94,0.42) 50%, rgba(16,185,129,0.2) 100%)',
+              }}
+            />
+            <div className="w-72 h-72 sm:w-96 sm:h-96 rounded-full border-2 border-emerald-400/65 anim-surrender-ring-a" />
+            <div className="absolute w-72 h-72 sm:w-96 sm:h-96 rounded-full border-2 border-lime-300/50 anim-surrender-ring-b" />
+          </div>
+
+          {/* Layer 1: Exclusive 30 Legendary Emerald Energy Sparks */}
+          <div className="pointer-events-none absolute inset-0 overflow-hidden z-[1]" aria-hidden="true">
+            {SURRENDER_EMERALD_SPARKS.map((spark) => (
+              <span
+                key={spark.id}
+                className={`block absolute -bottom-[4vh] rounded-full anim-surrender-spark ${spark.color}`}
+                style={
+                  {
+                    left: spark.left,
+                    width: spark.width,
+                    height: spark.height,
+                    '--sr-dx1': spark.dx1,
+                    '--sr-dx2': spark.dx2,
+                    '--sr-dx3': spark.dx3,
+                    animationDuration: spark.duration,
+                    animationDelay: spark.delay,
+                  } as React.CSSProperties
+                }
+              />
+            ))}
+          </div>
+
+          {/* Layer 2: Judgment Badge & Quote */}
+          <div
+            key={`surrender-title-${animInstanceKey}`}
+            className="relative z-10 text-center max-w-2xl w-full px-3 mb-3 sm:mb-4 flex flex-col items-center anim-surrender-quote"
+          >
+            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/55 text-emerald-200 text-[11px] font-black uppercase tracking-[0.22em] mb-2 shadow-[0_0_22px_rgba(34,197,94,0.34)]">
+              <ShieldAlert size={13} className="text-lime-300" />
+              <span>
+                {surrenderReason === 'undo'
+                  ? 'CAMINO FÁCIL • ABUSO DE UNDO'
+                  : 'CAMINO FÁCIL • PARTIDA ABANDONADA'}
+              </span>
+            </div>
+
+            <p className="text-sm sm:text-lg font-extrabold italic leading-relaxed text-transparent bg-clip-text bg-gradient-to-r from-emerald-100 via-lime-200 to-emerald-400 drop-shadow-[0_2px_14px_rgba(34,197,94,0.45)] max-w-xl">
+              «{quote}»
+            </p>
+          </div>
+
+          {/* Layer 3: Broly Legendary Collapse Video Stage */}
+          <div
+            key={`surrender-video-${animInstanceKey}`}
+            className="relative z-10 anim-surrender-video-entry"
+          >
+            <div className="rounded-xl overflow-hidden border-2 border-emerald-400/85 bg-slate-950 anim-surrender-frame">
+              {gifUrl &&
+                (isVideoMedia(gifUrl) ? (
+                  <RewardVideo
+                    src={gifUrl}
+                    enableSound={enableSound}
+                    volumePercent={volumePercent}
+                    loop={false}
+                    onVideoEnded={onClose}
+                    className="block max-w-[88vw] max-h-[44vh] sm:max-h-[48vh] w-auto h-auto object-contain"
+                  />
+                ) : (
+                  <img
+                    src={gifUrl}
+                    alt="Surrender Judgment"
+                    referrerPolicy="no-referrer"
+                    className="block max-w-[88vw] max-h-[44vh] sm:max-h-[48vh] w-auto h-auto object-contain"
+                  />
+                ))}
+            </div>
+          </div>
+
+          {/* Layer 4: Status Pill + Continue */}
+          <div
+            key={`surrender-xp-${animInstanceKey}`}
+            className="relative z-10 mt-3.5 sm:mt-5 flex flex-col items-center gap-3"
+          >
+            <div className="inline-flex items-center gap-2.5 px-5 py-2 rounded-xl bg-slate-950/90 border border-emerald-400/45 shadow-[0_0_24px_rgba(34,197,94,0.28)] text-sm sm:text-base font-extrabold tracking-wide text-slate-100 tabular-nums">
+              <span className="text-emerald-300">GUERRERO DE CLASE BAJA</span>
+              {totalXp !== undefined && (
+                <>
+                  <span className="text-slate-600">|</span>
+                  <span className="text-lime-200">Total: {totalXp.toLocaleString()} XP</span>
+                </>
+              )}
+            </div>
+
+            <button
+              onClick={onClose}
+              className="pointer-events-auto min-h-[44px] px-6 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-white font-bold uppercase tracking-widest text-xs sm:text-sm border border-emerald-400/50 backdrop-blur-sm transition-all active:scale-95 flex items-center gap-2 whitespace-nowrap anim-rank-btn"
+            >
+              <span>Back to Board</span>
+              <FastForward size={15} />
+            </button>
+          </div>
+        </div>
+      );
+    }
 
     if (isErrorPenalty) {
       const parsedQuote = parsePenaltyQuote(quote);

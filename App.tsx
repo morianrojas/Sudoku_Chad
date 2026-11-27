@@ -9,6 +9,7 @@ import {
   ActivityLogEntry,
   UnitClearAnimation,
   UnitClearVariant,
+  UndoHistoryEntry,
 } from './types';
 import { generateSudoku } from './utils/sudokuLogic';
 import {
@@ -37,6 +38,8 @@ import {
   ERROR_PENALTY_VIDEO,
   ERROR_PENALTY_MAIN_QUOTE,
   ERROR_PENALTY_QUOTES,
+  SURRENDER_PENALTY_VIDEO,
+  SURRENDER_PENALTY_QUOTE,
   INITIAL_REWARD_SOUNDS,
   INITIAL_REWARD_GIFS,
   MAX_MISTAKES_FOR_MAX_RANK,
@@ -404,6 +407,8 @@ const App: React.FC = () => {
     isPerfectMastery?: boolean;
     isTrainingCompletion?: boolean;
     isErrorPenalty?: boolean;
+    isSurrenderPenalty?: boolean;
+    surrenderReason?: 'new-game' | 'undo';
   } | null>(null);
 
   // Quote Management Refs
@@ -661,6 +666,7 @@ const App: React.FC = () => {
     preloadImageUrl(PERFECT_COMPLETION_VIDEO);
     preloadImageUrl(IMPERFECT_COMPLETION_VIDEO);
     preloadImageUrl(ERROR_PENALTY_VIDEO);
+    preloadImageUrl(SURRENDER_PENALTY_VIDEO);
   }, [inMenu, settings.enableVisualRewards, rankUpGifs, preloadImageUrl]);
 
   // --- AUDIO HELPERS ---
@@ -887,7 +893,8 @@ const App: React.FC = () => {
       !showRewardScreen ||
       currentRewardData?.isPerfectMastery ||
       currentRewardData?.isTrainingCompletion ||
-      currentRewardData?.isErrorPenalty
+      currentRewardData?.isErrorPenalty ||
+      currentRewardData?.isSurrenderPenalty
     ) {
       return;
     }
@@ -900,6 +907,7 @@ const App: React.FC = () => {
     currentRewardData?.isPerfectMastery,
     currentRewardData?.isTrainingCompletion,
     currentRewardData?.isErrorPenalty,
+    currentRewardData?.isSurrenderPenalty,
     settings.rewardDuration,
     handleCloseReward,
   ]);
@@ -1208,8 +1216,10 @@ const App: React.FC = () => {
         sessionMistakes: 0,
         consecutiveMistakes: 0,
         errorRewardCount: 0,
+        undoCount: 0,
         totalEmptyCells,
         contaminatedBlockNumbers: [],
+        scoredCells: [],
         isComplete: false,
         history: [],
         hintsRemaining: 3,
@@ -1235,6 +1245,23 @@ const App: React.FC = () => {
     setPendingDifficulty(null);
   }, []);
 
+  const launchNewGame = useCallback(
+    (difficulty: Difficulty, keepProgress: boolean, isSurrender: boolean) => {
+      startNewSession(difficulty, keepProgress);
+      if (isSurrender && settings.enableVisualRewards) {
+        setCurrentGif(SURRENDER_PENALTY_VIDEO);
+        setCurrentRewardData({
+          quote: SURRENDER_PENALTY_QUOTE,
+          xp: 0,
+          isSurrenderPenalty: true,
+          surrenderReason: 'new-game',
+        });
+        setShowRewardScreen(true);
+      }
+    },
+    [startNewSession, settings.enableVisualRewards]
+  );
+
   const requestNewGame = useCallback(
     (difficulty?: Difficulty) => {
       if (
@@ -1246,10 +1273,15 @@ const App: React.FC = () => {
         setIsPaused(true);
         setShowNewGameConfirm(true);
       } else {
-        startNewSession(difficulty || (gameState ? gameState.difficulty : Difficulty.MEDIUM), false);
+        const isSurrender = Boolean(gameState && !gameState.isComplete);
+        launchNewGame(
+          difficulty || (gameState ? gameState.difficulty : Difficulty.MEDIUM),
+          false,
+          isSurrender
+        );
       }
     },
-    [gameState, startNewSession]
+    [gameState, launchNewGame]
   );
 
   // Break countdown timer
@@ -1297,9 +1329,19 @@ const App: React.FC = () => {
         num = null;
       }
 
-      const newHistory =
-        gameState.history.length >= 20 ? gameState.history.slice(1) : [...gameState.history];
-      newHistory.push(cloneBoard(gameState.board));
+      if (
+        num === null &&
+        currentCell.value === null &&
+        (!currentCell.isNotes || currentCell.isNotes.length === 0)
+      ) {
+        return;
+      }
+
+      const prevBoardSnapshot = cloneBoard(gameState.board);
+      const prevStreak = gameState.currentStreak;
+      const prevRankIndex = gameState.rankIndex;
+      const prevOperationsCount = gameState.operationsCount;
+      const prevConsecutiveMistakes = gameState.consecutiveMistakes ?? 0;
 
       const newBoard = gameState.board.map((r, rIdx) =>
         rIdx === row
@@ -1309,7 +1351,7 @@ const App: React.FC = () => {
 
       let newMistakes = gameState.mistakes;
       let newSessionMistakes = gameState.sessionMistakes;
-      let newConsecutiveMistakes = gameState.consecutiveMistakes ?? 0;
+      let newConsecutiveMistakes = prevConsecutiveMistakes;
       let newErrorRewardCount = gameState.errorRewardCount ?? 0;
       let newHits = gameState.hits;
       let newScore = gameState.score;
@@ -1317,6 +1359,12 @@ const App: React.FC = () => {
       let newRankIndex = gameState.rankIndex;
       let newRankProgress = gameState.rankProgress;
       let newContaminated = gameState.contaminatedBlockNumbers;
+      let newScoredCells = gameState.scoredCells ?? [];
+      let hitGained = 0;
+      let scoredCellKey: string | undefined;
+      let addedContaminationKey: string | undefined;
+      let errorRewardAdded = false;
+      let hadMistake = false;
       let logMsg = '';
       let logType: ActivityLogEntry['type'] = 'info';
       let rewardTriggered = false;
@@ -1357,10 +1405,12 @@ const App: React.FC = () => {
       if (num !== null) {
         const blockIndex = getBlockIndex(row, col);
         const contaminationKey = `${blockIndex}-${num}`;
+        const cellKey = `${row}-${col}`;
         const isCorrect = num === gameState.solution[row][col];
 
         if (isCorrect) {
-          isCorrectHit = true;
+          const isContaminated = newContaminated.includes(contaminationKey);
+          const isAlreadyScored = newScoredCells.includes(cellKey);
           newConsecutiveMistakes = 0;
           completedUnits = detectCompletedUnits(
             gameState.board,
@@ -1375,10 +1425,12 @@ const App: React.FC = () => {
             newSessionMistakes <= maxAllowedMistakes &&
             gameState.hintsRemaining === 3;
 
-          if (!newContaminated.includes(contaminationKey)) {
+          if (!isContaminated && !isAlreadyScored) {
             if (currentCell.value !== num) {
+              isCorrectHit = true;
               newHits += 1;
               newStreak += 1;
+              hitGained = 1;
 
               const points = 50;
               let multiplier = 1;
@@ -1390,6 +1442,8 @@ const App: React.FC = () => {
 
               const pointsGained = Math.round(points * multiplier);
               newScore += pointsGained;
+              scoredCellKey = cellKey;
+              newScoredCells = [...newScoredCells, cellKey];
 
               // XP unlocks up to (maxRankIndex - 1); the difficulty's max rank ONLY unlocks on full board completion within error limits
               const maxRankIndex = MAX_RANK_INDEX_BY_DIFFICULTY[gameState.difficulty];
@@ -1481,20 +1535,36 @@ const App: React.FC = () => {
               logType = 'info';
             }
           } else {
-            // Final contaminated cell can still complete the board and award the difficulty's max rank if within error limit
+            // Contaminated or already-scored cell yields no XP/hits/streak, but can still complete the board
             const maxRankIndex = MAX_RANK_INDEX_BY_DIFFICULTY[gameState.difficulty];
             const didRankUpOnFinalCell = canUnlockMaxRank && newRankIndex < maxRankIndex;
             if (didRankUpOnFinalCell) {
               newRankIndex = maxRankIndex;
               logMsg = `PROMOTED to ${RANKS[newRankIndex].name}!`;
               logType = 'rank-up';
+            } else if (isAlreadyScored && !isContaminated) {
+              logMsg = `Placed ${num} - Already scored (no XP)`;
+              logType = 'info';
             } else {
               logMsg = `Placed ${num} - Correct (Contaminated, no XP)`;
               logType = 'warning';
             }
 
             if (settings.enableVisualRewards) {
-              if (isComplete && isCorrectHit && newSessionMistakes > 0) {
+              if (isComplete && newSessionMistakes === 0) {
+                queuedReward = {
+                  gif: PERFECT_COMPLETION_VIDEO,
+                  rewardData: {
+                    quote: PERFECT_COMPLETION_QUOTE,
+                    xp: 0,
+                    rankIndex: didRankUpOnFinalCell ? newRankIndex : undefined,
+                    isPerfectMastery: true,
+                  },
+                  isRankUp: true,
+                  rankUpSound: '',
+                };
+                rewardTriggered = true;
+              } else if (isComplete && newSessionMistakes > 0) {
                 queuedReward = {
                   gif: IMPERFECT_COMPLETION_VIDEO,
                   rewardData: {
@@ -1535,6 +1605,7 @@ const App: React.FC = () => {
             ).progressPercent;
           }
         } else {
+          hadMistake = true;
           newMistakes += 1;
           newSessionMistakes += 1;
           newConsecutiveMistakes += 1;
@@ -1553,6 +1624,7 @@ const App: React.FC = () => {
           if (newConsecutiveMistakes >= 2) {
             newConsecutiveMistakes = 0;
             newErrorRewardCount += 1;
+            errorRewardAdded = true;
             if (settings.enableVisualRewards) {
               const penaltyQuote = getNextErrorPenaltyQuote(newErrorRewardCount);
               queuedReward = {
@@ -1577,6 +1649,7 @@ const App: React.FC = () => {
           logType = 'error';
           if (!newContaminated.includes(contaminationKey)) {
             newContaminated = [...newContaminated, contaminationKey];
+            addedContaminationKey = contaminationKey;
           }
         }
       } else if (currentCell.value !== null) {
@@ -1605,6 +1678,24 @@ const App: React.FC = () => {
         );
       }
 
+      const xpDelta = newScore - gameState.score;
+      const historyEntry: UndoHistoryEntry = {
+        board: prevBoardSnapshot,
+        xpDelta,
+        hitGained,
+        scoredCellKey,
+        addedContaminationKey,
+        prevStreak,
+        prevRankIndex,
+        prevOperationsCount,
+        prevConsecutiveMistakes,
+        errorRewardAdded,
+        hadMistake,
+      };
+      const newHistory =
+        gameState.history.length >= 20 ? gameState.history.slice(1) : [...gameState.history];
+      newHistory.push(historyEntry);
+
       setGameState((prev) =>
         prev
           ? {
@@ -1620,6 +1711,7 @@ const App: React.FC = () => {
               rankIndex: newRankIndex,
               rankProgress: newRankProgress,
               contaminatedBlockNumbers: newContaminated,
+              scoredCells: newScoredCells,
               operationsCount: newOpsCount,
               history: newHistory,
               isComplete,
@@ -1848,6 +1940,11 @@ const App: React.FC = () => {
 
     setGameState((prev) => {
       if (!prev) return null;
+      const hintCellKey = `${row}-${col}`;
+      const existingScored = prev.scoredCells ?? [];
+      const nextScoredCells = existingScored.includes(hintCellKey)
+        ? existingScored
+        : [...existingScored, hintCellKey];
       let nextLog = addLog(prev, `Used Hint at R${row + 1}:C${col + 1}`, 'warning');
       if (isComplete) {
         nextLog = addLog(
@@ -1860,6 +1957,7 @@ const App: React.FC = () => {
         ...prev,
         board: newBoard,
         hintsRemaining: prev.hintsRemaining - 1,
+        scoredCells: nextScoredCells,
         isComplete,
         activityLog: nextLog,
       };
@@ -1931,19 +2029,112 @@ const App: React.FC = () => {
   ]);
 
   const handleUndo = useCallback(() => {
-    if (unitClearAnim) return;
+    if (!gameState || gameState.history.length === 0 || unitClearAnim || gameState.isComplete) {
+      return;
+    }
+
+    const nextUndoCount = (gameState.undoCount ?? 0) + 1;
+
     setGameState((prev) => {
       if (!prev || prev.history.length === 0) return prev;
-      const previousBoard = prev.history[prev.history.length - 1];
+      const entry = prev.history[prev.history.length - 1];
       const newHistory = prev.history.slice(0, -1);
+      const previousBoard = entry.board;
+
+      const xpDelta = typeof entry.xpDelta === 'number' ? entry.xpDelta : entry.xpGained ?? 0;
+      const revertedScore = Math.max(0, prev.score - xpDelta);
+      const revertedHits = Math.max(0, prev.hits - entry.hitGained);
+      const revertedMistakes = entry.hadMistake ? Math.max(0, prev.mistakes - 1) : prev.mistakes;
+      const revertedSessionMistakes = entry.hadMistake
+        ? Math.max(0, prev.sessionMistakes - 1)
+        : prev.sessionMistakes;
+      const revertedConsecutiveMistakes =
+        typeof entry.prevConsecutiveMistakes === 'number'
+          ? entry.prevConsecutiveMistakes
+          : (prev.consecutiveMistakes ?? 0);
+      const revertedErrorRewardCount = entry.errorRewardAdded
+        ? Math.max(0, (prev.errorRewardCount ?? 0) - 1)
+        : (prev.errorRewardCount ?? 0);
+      const revertedContaminated = entry.addedContaminationKey
+        ? prev.contaminatedBlockNumbers.filter((k) => k !== entry.addedContaminationKey)
+        : prev.contaminatedBlockNumbers;
+
+      const revertedStreak = entry.prevStreak;
+      const revertedRankIndex = Math.min(prev.rankIndex, entry.prevRankIndex);
+      const revertedOpsCount = entry.prevOperationsCount;
+
+      const currentScoredCells = prev.scoredCells ?? [];
+      const revertedScoredCells = entry.scoredCellKey
+        ? currentScoredCells.filter((k) => k !== entry.scoredCellKey)
+        : currentScoredCells;
+
+      let correctCellsCount = 0;
+      for (let r = 0; r < 9; r++) {
+        for (let c = 0; c < 9; c++) {
+          if (previousBoard[r][c].value === prev.solution[r][c]) {
+            correctCellsCount += 1;
+          }
+        }
+      }
+      const revertedFilledEmptyCount = Math.max(0, correctCellsCount - (81 - prev.totalEmptyCells));
+      const revertedRankProgress = getRankProgressInfo(
+        revertedScore,
+        revertedRankIndex,
+        prev.difficulty,
+        revertedSessionMistakes,
+        prev.hintsRemaining,
+        revertedFilledEmptyCount,
+        prev.totalEmptyCells
+      ).progressPercent;
+
+      let rollbackNote = '';
+      if (xpDelta > 0) {
+        rollbackNote = ` (-${xpDelta} XP reverted)`;
+      } else if (entry.hadMistake) {
+        rollbackNote =
+          xpDelta < 0
+            ? ` (error reverted, +${Math.abs(xpDelta)} XP)`
+            : ' (error reverted)';
+      }
+
       return {
         ...prev,
         board: previousBoard,
+        score: revertedScore,
+        hits: revertedHits,
+        mistakes: revertedMistakes,
+        sessionMistakes: revertedSessionMistakes,
+        consecutiveMistakes: revertedConsecutiveMistakes,
+        errorRewardCount: revertedErrorRewardCount,
+        contaminatedBlockNumbers: revertedContaminated,
+        currentStreak: revertedStreak,
+        rankIndex: revertedRankIndex,
+        rankProgress: revertedRankProgress,
+        operationsCount: revertedOpsCount,
+        scoredCells: revertedScoredCells,
         history: newHistory,
-        activityLog: addLog(prev, 'Undo action performed', 'info'),
+        undoCount: nextUndoCount,
+        activityLog: addLog(
+          prev,
+          nextUndoCount > 1
+            ? `Undo action #${nextUndoCount} performed${rollbackNote} (Surrender warning triggered)`
+            : `Undo action performed${rollbackNote} (1st free Undo)`,
+          nextUndoCount > 1 ? 'warning' : 'info'
+        ),
       };
     });
-  }, [unitClearAnim]);
+
+    if (nextUndoCount > 1 && settings.enableVisualRewards) {
+      setCurrentGif(SURRENDER_PENALTY_VIDEO);
+      setCurrentRewardData({
+        quote: SURRENDER_PENALTY_QUOTE,
+        xp: 0,
+        isSurrenderPenalty: true,
+        surrenderReason: 'undo',
+      });
+      setShowRewardScreen(true);
+    }
+  }, [gameState, unitClearAnim, settings.enableVisualRewards]);
 
   const handleSelectCell = useCallback((row: number, col: number) => {
     setSelectedCell({ row, col });
@@ -3129,6 +3320,8 @@ const App: React.FC = () => {
               isPerfectMastery={currentRewardData.isPerfectMastery}
               isTrainingCompletion={currentRewardData.isTrainingCompletion}
               isErrorPenalty={currentRewardData.isErrorPenalty}
+              isSurrenderPenalty={currentRewardData.isSurrenderPenalty}
+              surrenderReason={currentRewardData.surrenderReason}
               rewardDurationMs={settings.rewardDuration}
               showTimerBar={settings.showRewardTimerBar}
               enableSound={settings.enableRewardSounds}
@@ -3170,7 +3363,7 @@ const App: React.FC = () => {
               <div className="flex flex-col gap-3">
                 {canKeepProgress && (
                   <button
-                    onClick={() => startNewSession(targetDifficulty, true)}
+                    onClick={() => launchNewGame(targetDifficulty, true, true)}
                     className="w-full py-3 bg-blue-600 text-white font-bold rounded-xl shadow-md hover:bg-blue-700 active:scale-95 transition-all flex items-center justify-center gap-2"
                   >
                     <Zap size={18} fill="currentColor" /> Keep Progress
@@ -3178,7 +3371,7 @@ const App: React.FC = () => {
                 )}
 
                 <button
-                  onClick={() => startNewSession(targetDifficulty, false)}
+                  onClick={() => launchNewGame(targetDifficulty, false, true)}
                   className={`w-full py-3 font-bold rounded-xl active:scale-95 transition-all ${
                     canKeepProgress
                       ? 'bg-slate-100 text-slate-600 hover:bg-slate-200'

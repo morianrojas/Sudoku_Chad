@@ -23,6 +23,21 @@ export interface ActivityLogEntry {
   type: 'info' | 'success' | 'error' | 'warning' | 'rank-up'; // Added 'rank-up'
 }
 
+export interface UndoHistoryEntry {
+  board: Board;
+  xpDelta: number;
+  xpGained?: number;
+  hitGained: number;
+  scoredCellKey?: string;
+  addedContaminationKey?: string;
+  prevStreak: number;
+  prevRankIndex: number;
+  prevOperationsCount: number;
+  prevConsecutiveMistakes?: number;
+  errorRewardAdded?: boolean;
+  hadMistake: boolean;
+}
+
 export interface GameState {
   board: Board;
   solution: number[][]; // The solved grid numbers
@@ -36,11 +51,13 @@ export interface GameState {
   sessionMistakes: number; // Mistakes committed on the current board
   consecutiveMistakes?: number; // Consecutive mistakes since last correct hit or error penalty trigger
   errorRewardCount?: number; // Number of 2-mistake error penalty screens triggered in current board
+  undoCount?: number; // Number of undo actions performed in current board
   totalEmptyCells: number; // Initial empty cells count for the current board
   contaminatedBlockNumbers: string[]; // List of "blockIndex-number" strings that have been mistaken
+  scoredCells?: string[]; // List of "row-col" cells that already awarded XP/hits in the current board
   operationsCount: number; // Number of inputs since last break
   isComplete: boolean;
-  history: Board[]; // For undo
+  history: UndoHistoryEntry[]; // For undo with score/stats rollback
   activityLog: ActivityLogEntry[];
   hintsRemaining: number; // Logic for hints
 }
