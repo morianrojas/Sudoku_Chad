@@ -34,6 +34,8 @@ export interface GameState {
   rankIndex: number; // Current Rank Level (0-15) - Persists on error
   rankProgress: number; // Percentage (0-100) towards the NEXT rank based on difficulty XP thresholds
   sessionMistakes: number; // Mistakes committed on the current board
+  consecutiveMistakes?: number; // Consecutive mistakes since last correct hit or error penalty trigger
+  errorRewardCount?: number; // Number of 2-mistake error penalty screens triggered in current board
   totalEmptyCells: number; // Initial empty cells count for the current board
   contaminatedBlockNumbers: string[]; // List of "blockIndex-number" strings that have been mistaken
   operationsCount: number; // Number of inputs since last break

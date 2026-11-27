@@ -31,6 +31,10 @@ export interface SavedProfileData {
   rankUpGifs?: string[];
   rankUpSounds?: string[];
   rankUpSpecialSounds?: string[];
+  errorQuoteTracker?: {
+    remainingQuotes: string[];
+    lastQuote: string;
+  };
 }
 
 const VALID_DIFFICULTIES = new Set<string>(Object.values(Difficulty));
@@ -91,6 +95,8 @@ export const loadSavedSession = (): SavedSessionData | null => {
       rankIndex: Math.max(0, gs.rankIndex),
       rankProgress: typeof gs.rankProgress === 'number' ? gs.rankProgress : 0,
       sessionMistakes: typeof gs.sessionMistakes === 'number' ? gs.sessionMistakes : 0,
+      consecutiveMistakes: typeof gs.consecutiveMistakes === 'number' ? gs.consecutiveMistakes : 0,
+      errorRewardCount: typeof gs.errorRewardCount === 'number' ? gs.errorRewardCount : 0,
       totalEmptyCells: typeof gs.totalEmptyCells === 'number' ? gs.totalEmptyCells : 40,
       contaminatedBlockNumbers: Array.isArray(gs.contaminatedBlockNumbers)
         ? gs.contaminatedBlockNumbers

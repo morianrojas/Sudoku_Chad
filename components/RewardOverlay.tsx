@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { RANKS } from '../data/gameData';
-import { Crown, FastForward, Flame, Sparkles, VolumeX } from 'lucide-react';
+import { AlertTriangle, Crown, FastForward, Flame, Sparkles, VolumeX, Zap } from 'lucide-react';
 
 interface RewardOverlayProps {
   gifUrl: string;
@@ -9,6 +9,7 @@ interface RewardOverlayProps {
   totalXp?: number;
   rankIndex?: number;
   isPerfectMastery?: boolean;
+  isErrorPenalty?: boolean;
   rewardDurationMs: number;
   showTimerBar?: boolean;
   enableSound?: boolean;
@@ -438,6 +439,39 @@ const PERFECT_MASTERY_SPARKS = Array.from({ length: 32 }, (_, i) => {
   };
 });
 
+// Exclusive 28 Crimson-Lightning & Fury Ember sparks for 2-Consecutive-Mistakes Error Reward
+const PENALTY_FURY_SPARKS = Array.from({ length: 28 }, (_, i) => {
+  const dir = i % 2 === 0 ? 1 : -1;
+  return {
+    id: i,
+    left: `${3 + ((i * 3.45) % 94)}%`,
+    width: `${3 + (i % 3)}px`,
+    height: `${14 + (i % 5) * 4}px`,
+    rot: `${dir * (8 + (i % 4) * 5)}deg`,
+    dx1: `${dir * (18 + (i % 4) * 9)}px`,
+    dx2: `${-dir * (14 + (i % 5) * 7)}px`,
+    dx3: `${dir * (10 + (i % 3) * 8)}px`,
+    duration: `${1.05 + (i % 6) * 0.14}s`,
+    delay: `${-((i % 8) * 0.16)}s`,
+    color:
+      i % 4 === 0
+        ? 'bg-red-500 shadow-[0_0_14px_rgba(239,68,68,0.98)]'
+        : i % 4 === 1
+          ? 'bg-orange-400 shadow-[0_0_14px_rgba(251,146,60,0.96)]'
+          : i % 4 === 2
+            ? 'bg-amber-300 shadow-[0_0_14px_rgba(252,211,77,0.95)]'
+            : 'bg-rose-200 shadow-[0_0_12px_rgba(254,205,211,0.92)]',
+  };
+});
+
+const parsePenaltyQuote = (raw: string): { speaker: string | null; text: string } => {
+  const match = raw.match(/^([^:]+):\s*(«[\s\S]*»)$/);
+  if (match) {
+    return { speaker: match[1].trim(), text: match[2].trim() };
+  }
+  return { speaker: null, text: raw.startsWith('«') ? raw : `«${raw}»` };
+};
+
 const NormalParticlesLayer: React.FC<{ variant: ParticleVariant }> = React.memo(({ variant }) => {
   switch (variant) {
     case 'embers':
@@ -575,6 +609,7 @@ const RewardOverlay: React.FC<RewardOverlayProps> = React.memo(
     totalXp,
     rankIndex,
     isPerfectMastery = false,
+    isErrorPenalty = false,
     rewardDurationMs,
     showTimerBar = false,
     enableSound = true,
@@ -585,7 +620,7 @@ const RewardOverlay: React.FC<RewardOverlayProps> = React.memo(
     const rankDef = isRankUp ? RANKS[rankIndex] : null;
     const [crestImgFailed, setCrestImgFailed] = useState(false);
     const [activePreset] = useState<NormalRewardPresetId>(() =>
-      isRankUp || isPerfectMastery ? 'titan-surge' : popNextRewardPreset()
+      isRankUp || isPerfectMastery || isErrorPenalty ? 'titan-surge' : popNextRewardPreset()
     );
 
     useEffect(() => {
@@ -593,8 +628,143 @@ const RewardOverlay: React.FC<RewardOverlayProps> = React.memo(
     }, [rankDef?.img]);
 
     const animInstanceKey = `${
-      isPerfectMastery ? 'perfect-mastery' : isRankUp ? `rank-${rankIndex}` : activePreset
+      isErrorPenalty
+        ? 'error-penalty'
+        : isPerfectMastery
+          ? 'perfect-mastery'
+          : isRankUp
+            ? `rank-${rankIndex}`
+            : activePreset
     }-${gifUrl}-${xp}`;
+
+    if (isErrorPenalty) {
+      const parsedQuote = parsePenaltyQuote(quote);
+      return (
+        <div
+          className="fixed inset-0 z-[60] flex flex-col items-center justify-center bg-[#0d0204]/95 p-4 overflow-hidden anim-reward-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Double mistake penalty notification"
+        >
+          {/* Exclusive Crimson Saiyan Fury Backdrop Aura & Lightning Energy Slashes */}
+          <div
+            className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden"
+            aria-hidden="true"
+          >
+            <div
+              className="absolute inset-0"
+              style={{
+                background:
+                  'radial-gradient(circle at 50% 48%, rgba(220,38,38,0.34), rgba(153,27,27,0.2) 42%, rgba(234,88,12,0.08) 64%, transparent 80%)',
+              }}
+            />
+            <div className="absolute -rotate-12 w-[125vw] h-[3px] bg-gradient-to-r from-transparent via-red-400/90 to-transparent blur-[1px] top-[28%] anim-penalty-slash-a" />
+            <div className="absolute rotate-6 w-[125vw] h-[2px] bg-gradient-to-r from-transparent via-amber-300/80 to-transparent blur-[1px] bottom-[26%] anim-penalty-slash-b" />
+          </div>
+
+          {/* Layer 1: Exclusive 28 Crimson Fury Sparks */}
+          <div className="pointer-events-none absolute inset-0 overflow-hidden z-[1]" aria-hidden="true">
+            {PENALTY_FURY_SPARKS.map((spark) => (
+              <span
+                key={spark.id}
+                className={`block absolute -bottom-[4vh] rounded-full anim-penalty-spark ${spark.color}`}
+                style={
+                  {
+                    left: spark.left,
+                    width: spark.width,
+                    height: spark.height,
+                    '--pen-rot': spark.rot,
+                    '--pen-dx1': spark.dx1,
+                    '--pen-dx2': spark.dx2,
+                    '--pen-dx3': spark.dx3,
+                    animationDuration: spark.duration,
+                    animationDelay: spark.delay,
+                  } as React.CSSProperties
+                }
+              />
+            ))}
+          </div>
+
+          {/* Main Shaking Battle Stage */}
+          <div className="relative z-10 w-full flex flex-col items-center justify-center anim-penalty-shake">
+            {/* Layer 2: Warning Badge + Speaker / Rebuke Quote */}
+            <div
+              key={`penalty-title-${animInstanceKey}`}
+              className="text-center max-w-2xl w-full px-3 mb-3 sm:mb-4 flex flex-col items-center anim-penalty-quote"
+            >
+              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-red-500/20 border border-red-400/55 text-red-200 text-[11px] font-black uppercase tracking-[0.22em] mb-2 shadow-[0_0_22px_rgba(239,68,68,0.35)]">
+                <AlertTriangle size={13} className="text-amber-300" />
+                <span>2 ERRORES SEGUIDOS • DESPERTAR DE IRA</span>
+                <Zap size={13} className="text-red-400" />
+              </div>
+
+              {parsedQuote.speaker && (
+                <span className="inline-block px-2.5 py-0.5 mb-1.5 rounded-md bg-amber-500/20 border border-amber-400/45 text-amber-300 text-[11px] font-black uppercase tracking-widest">
+                  {parsedQuote.speaker}
+                </span>
+              )}
+
+              <p className="text-sm sm:text-lg font-extrabold italic leading-relaxed text-transparent bg-clip-text bg-gradient-to-r from-rose-100 via-amber-200 to-red-300 drop-shadow-[0_2px_14px_rgba(239,68,68,0.45)] max-w-xl">
+                {parsedQuote.text}
+              </p>
+            </div>
+
+            {/* Layer 3: Saiyan Wrath Video Stage */}
+            <div
+              key={`penalty-video-${animInstanceKey}`}
+              className="relative z-10 anim-penalty-video-entry"
+            >
+              <div className="rounded-xl overflow-hidden border-2 border-red-500/85 bg-slate-950 anim-penalty-frame">
+                {gifUrl &&
+                  (isVideoMedia(gifUrl) ? (
+                    <RewardVideo
+                      src={gifUrl}
+                      enableSound={enableSound}
+                      volumePercent={volumePercent}
+                      loop={false}
+                      onVideoEnded={onClose}
+                      className="block max-w-[88vw] max-h-[44vh] sm:max-h-[48vh] w-auto h-auto object-contain"
+                    />
+                  ) : (
+                    <img
+                      src={gifUrl}
+                      alt="Double Mistake Penalty"
+                      referrerPolicy="no-referrer"
+                      className="block max-w-[88vw] max-h-[44vh] sm:max-h-[48vh] w-auto h-auto object-contain"
+                    />
+                  ))}
+              </div>
+            </div>
+
+            {/* Layer 4: Penalty Summary + Continue */}
+            <div
+              key={`penalty-xp-${animInstanceKey}`}
+              className="relative z-10 mt-3.5 sm:mt-5 flex flex-col items-center gap-3"
+            >
+              <div className="inline-flex items-center gap-2.5 px-5 py-2 rounded-xl bg-slate-950/90 border border-red-500/45 shadow-[0_0_24px_rgba(239,68,68,0.28)] text-sm sm:text-base font-extrabold tracking-wide text-slate-100 tabular-nums">
+                <span className="text-red-400">
+                  {xp < 0 ? `${xp} XP • STREAK LOST` : 'STREAK LOST'}
+                </span>
+                {totalXp !== undefined && (
+                  <>
+                    <span className="text-slate-600">|</span>
+                    <span className="text-amber-200">Total: {totalXp.toLocaleString()} XP</span>
+                  </>
+                )}
+              </div>
+
+              <button
+                onClick={onClose}
+                className="pointer-events-auto min-h-[44px] px-6 py-2.5 rounded-xl bg-red-500/15 hover:bg-red-500/25 text-white font-bold uppercase tracking-widest text-xs sm:text-sm border border-red-400/50 backdrop-blur-sm transition-all active:scale-95 flex items-center gap-2 whitespace-nowrap anim-rank-btn"
+              >
+                <span>Back to Board</span>
+                <FastForward size={15} />
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
 
     if (isPerfectMastery) {
       return (

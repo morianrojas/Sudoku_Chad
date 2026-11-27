@@ -32,6 +32,9 @@ import {
   SOUND_RANK_UP_GOHAN_CELL,
   PERFECT_COMPLETION_VIDEO,
   PERFECT_COMPLETION_QUOTE,
+  ERROR_PENALTY_VIDEO,
+  ERROR_PENALTY_MAIN_QUOTE,
+  ERROR_PENALTY_QUOTES,
   INITIAL_REWARD_SOUNDS,
   INITIAL_REWARD_GIFS,
   MAX_MISTAKES_FOR_MAX_RANK,
@@ -397,9 +400,10 @@ const App: React.FC = () => {
     xp: number;
     rankIndex?: number;
     isPerfectMastery?: boolean;
+    isErrorPenalty?: boolean;
   } | null>(null);
 
-  // Quote Management Ref
+  // Quote Management Refs
   const quoteTracker = useRef<{
     currentPackageIndex: number;
     availableQuotes: string[];
@@ -407,6 +411,21 @@ const App: React.FC = () => {
     initialSavedSession
       ? initialSavedSession.quoteTracker
       : { currentPackageIndex: 0, availableQuotes: [] }
+  );
+  const errorQuoteTracker = useRef<{
+    remainingQuotes: string[];
+    lastQuote: string;
+  }>(
+    initialSavedProfile?.errorQuoteTracker &&
+      Array.isArray(initialSavedProfile.errorQuoteTracker.remainingQuotes)
+      ? {
+          remainingQuotes: initialSavedProfile.errorQuoteTracker.remainingQuotes,
+          lastQuote:
+            typeof initialSavedProfile.errorQuoteTracker.lastQuote === 'string'
+              ? initialSavedProfile.errorQuoteTracker.lastQuote
+              : '',
+        }
+      : { remainingQuotes: [], lastQuote: '' }
   );
 
   // Preview States for List View
@@ -452,6 +471,7 @@ const App: React.FC = () => {
       disabledSounds: Array.from(disabledSounds),
       lastPlayedGif,
       lastPlayedSound,
+      errorQuoteTracker: errorQuoteTracker.current,
     });
   }, [
     lastCompletedRankIndex,
@@ -462,6 +482,7 @@ const App: React.FC = () => {
     disabledSounds,
     lastPlayedGif,
     lastPlayedSound,
+    gameState?.errorRewardCount,
   ]);
 
   const persistCurrentSession = useCallback(() => {
@@ -630,11 +651,12 @@ const App: React.FC = () => {
     }
   }, [inMenu, currentRankIdx, maxRankForCurrentDifficulty, preloadImageUrl]);
 
-  // Preload a couple of rank-up GIFs and the perfect completion video when visual rewards are active
+  // Preload a couple of rank-up GIFs and the special reward videos when visual rewards are active
   useEffect(() => {
     if (inMenu || !settings.enableVisualRewards) return;
     rankUpGifs.slice(0, 3).forEach(preloadImageUrl);
     preloadImageUrl(PERFECT_COMPLETION_VIDEO);
+    preloadImageUrl(ERROR_PENALTY_VIDEO);
   }, [inMenu, settings.enableVisualRewards, rankUpGifs, preloadImageUrl]);
 
   // --- AUDIO HELPERS ---
@@ -720,6 +742,32 @@ const App: React.FC = () => {
     }
     quoteTracker.current = { currentPackageIndex, availableQuotes };
     return quote;
+  }, []);
+
+  const getNextErrorPenaltyQuote = useCallback((occurrenceNumber: number) => {
+    if (occurrenceNumber === 1 || occurrenceNumber % 4 === 0) {
+      return ERROR_PENALTY_MAIN_QUOTE;
+    }
+    let { remainingQuotes, lastQuote } = errorQuoteTracker.current;
+    if (remainingQuotes.length === 0) {
+      const shuffled = [...ERROR_PENALTY_QUOTES];
+      for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      }
+      if (shuffled.length > 1 && shuffled[shuffled.length - 1] === lastQuote) {
+        [shuffled[0], shuffled[shuffled.length - 1]] = [
+          shuffled[shuffled.length - 1],
+          shuffled[0],
+        ];
+      }
+      remainingQuotes = shuffled;
+    } else {
+      remainingQuotes = [...remainingQuotes];
+    }
+    const picked = remainingQuotes.pop()!;
+    errorQuoteTracker.current = { remainingQuotes, lastQuote: picked };
+    return picked;
   }, []);
 
   // --- RANK UP MEDIA LOGIC ---
@@ -831,12 +879,24 @@ const App: React.FC = () => {
   }, [isVictoryQueued, isBreakQueued, startBreakSequence]);
 
   useEffect(() => {
-    if (!showRewardScreen || currentRewardData?.isPerfectMastery) return;
+    if (
+      !showRewardScreen ||
+      currentRewardData?.isPerfectMastery ||
+      currentRewardData?.isErrorPenalty
+    ) {
+      return;
+    }
     const closeTimeout = window.setTimeout(() => {
       handleCloseReward();
     }, settings.rewardDuration);
     return () => clearTimeout(closeTimeout);
-  }, [showRewardScreen, currentRewardData?.isPerfectMastery, settings.rewardDuration, handleCloseReward]);
+  }, [
+    showRewardScreen,
+    currentRewardData?.isPerfectMastery,
+    currentRewardData?.isErrorPenalty,
+    settings.rewardDuration,
+    handleCloseReward,
+  ]);
 
   const handleSkipBreak = useCallback(() => {
     setIsOnBreak(false);
@@ -1109,7 +1169,7 @@ const App: React.FC = () => {
         },
       ];
 
-      if (keepProgress && prev) {
+      if (keepProgress && prev && prev.difficulty === difficulty) {
         const clampedRankIndex = Math.min(
           prev.rankIndex,
           MAX_RANK_INDEX_BY_DIFFICULTY[difficulty]
@@ -1140,6 +1200,8 @@ const App: React.FC = () => {
         difficulty,
         ...stats,
         sessionMistakes: 0,
+        consecutiveMistakes: 0,
+        errorRewardCount: 0,
         totalEmptyCells,
         contaminatedBlockNumbers: [],
         isComplete: false,
@@ -1241,6 +1303,8 @@ const App: React.FC = () => {
 
       let newMistakes = gameState.mistakes;
       let newSessionMistakes = gameState.sessionMistakes;
+      let newConsecutiveMistakes = gameState.consecutiveMistakes ?? 0;
+      let newErrorRewardCount = gameState.errorRewardCount ?? 0;
       let newHits = gameState.hits;
       let newScore = gameState.score;
       let newStreak = gameState.currentStreak;
@@ -1264,6 +1328,7 @@ const App: React.FC = () => {
           xp: number;
           rankIndex?: number;
           isPerfectMastery?: boolean;
+          isErrorPenalty?: boolean;
         };
         isRankUp: boolean;
         rankUpSound?: string;
@@ -1289,6 +1354,7 @@ const App: React.FC = () => {
 
         if (isCorrect) {
           isCorrectHit = true;
+          newConsecutiveMistakes = 0;
           completedUnits = detectCompletedUnits(
             gameState.board,
             newBoard,
@@ -1433,7 +1499,7 @@ const App: React.FC = () => {
         } else {
           newMistakes += 1;
           newSessionMistakes += 1;
-          playSound(SOUND_ERROR, settings.volumeError);
+          newConsecutiveMistakes += 1;
           newScore = Math.max(0, newScore - 40);
           newStreak = 0;
           newRankProgress = getRankProgressInfo(
@@ -1445,6 +1511,30 @@ const App: React.FC = () => {
             filledEmptyCount,
             gameState.totalEmptyCells
           ).progressPercent;
+
+          if (newConsecutiveMistakes >= 2) {
+            newConsecutiveMistakes = 0;
+            newErrorRewardCount += 1;
+            if (settings.enableVisualRewards) {
+              const penaltyQuote = getNextErrorPenaltyQuote(newErrorRewardCount);
+              queuedReward = {
+                gif: ERROR_PENALTY_VIDEO,
+                rewardData: {
+                  quote: penaltyQuote,
+                  xp: -40,
+                  isErrorPenalty: true,
+                },
+                isRankUp: true,
+                rankUpSound: '',
+              };
+              rewardTriggered = true;
+            } else {
+              playSound(SOUND_ERROR, settings.volumeError);
+            }
+          } else {
+            playSound(SOUND_ERROR, settings.volumeError);
+          }
+
           logMsg = `Placed ${num} - Incorrect (-40 XP)`;
           logType = 'error';
           if (!newContaminated.includes(contaminationKey)) {
@@ -1484,6 +1574,8 @@ const App: React.FC = () => {
               board: newBoard,
               mistakes: newMistakes,
               sessionMistakes: newSessionMistakes,
+              consecutiveMistakes: newConsecutiveMistakes,
+              errorRewardCount: newErrorRewardCount,
               hits: newHits,
               score: newScore,
               currentStreak: newStreak,
@@ -1533,7 +1625,9 @@ const App: React.FC = () => {
 
           if (rewardToOpen) {
             setCurrentGif(rewardToOpen.gif);
-            setLastPlayedGif(rewardToOpen.gif);
+            if (!rewardToOpen.rewardData.isPerfectMastery && !rewardToOpen.rewardData.isErrorPenalty) {
+              setLastPlayedGif(rewardToOpen.gif);
+            }
             setCurrentRewardData(rewardToOpen.rewardData);
             if (isComplete) {
               setIsVictoryQueued(true);
@@ -1559,7 +1653,9 @@ const App: React.FC = () => {
       } else {
         if (queuedReward) {
           setCurrentGif(queuedReward.gif);
-          setLastPlayedGif(queuedReward.gif);
+          if (!queuedReward.rewardData.isPerfectMastery && !queuedReward.rewardData.isErrorPenalty) {
+            setLastPlayedGif(queuedReward.gif);
+          }
           setCurrentRewardData(queuedReward.rewardData);
           setShowRewardScreen(true);
 
@@ -1599,6 +1695,7 @@ const App: React.FC = () => {
       isNotesMode,
       getRankUpMedia,
       getNextQuote,
+      getNextErrorPenaltyQuote,
       playSound,
       playRandomReward,
     ]
@@ -2955,6 +3052,7 @@ const App: React.FC = () => {
               totalXp={gameState.score}
               rankIndex={currentRewardData.rankIndex}
               isPerfectMastery={currentRewardData.isPerfectMastery}
+              isErrorPenalty={currentRewardData.isErrorPenalty}
               rewardDurationMs={settings.rewardDuration}
               showTimerBar={settings.showRewardTimerBar}
               enableSound={settings.enableRewardSounds}
@@ -2976,47 +3074,59 @@ const App: React.FC = () => {
       )}
 
       {/* NEW GAME CONFIRMATION MODAL */}
-      {showNewGameConfirm && (
-        <div className="fixed inset-0 z-[110] bg-black/60 backdrop-blur-sm flex items-center justify-center p-6">
-          <div className="bg-white rounded-2xl shadow-2xl p-6 max-w-sm w-full text-center border-2 border-slate-200">
-            <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4 text-blue-600">
-              <AlertTriangle size={32} />
-            </div>
-            <h3 className="text-xl font-bold text-slate-800 mb-2">Start New Game?</h3>
-            <p className="text-sm text-slate-500 mb-6 px-4">
-              You have active progress. Do you want to keep your XP, Rank, and Stats for the new
-              session?
-            </p>
+      {showNewGameConfirm && (() => {
+        const targetDifficulty = pendingDifficulty || Difficulty.MEDIUM;
+        const canKeepProgress = Boolean(gameState && gameState.difficulty === targetDifficulty);
 
-            <div className="flex flex-col gap-3">
-              <button
-                onClick={() => startNewSession(pendingDifficulty || Difficulty.MEDIUM, true)}
-                className="w-full py-3 bg-blue-600 text-white font-bold rounded-xl shadow-md hover:bg-blue-700 active:scale-95 transition-all flex items-center justify-center gap-2"
-              >
-                <Zap size={18} fill="currentColor" /> Keep Progress
-              </button>
+        return (
+          <div className="fixed inset-0 z-[110] bg-black/60 backdrop-blur-sm flex items-center justify-center p-6">
+            <div className="bg-white rounded-2xl shadow-2xl p-6 max-w-sm w-full text-center border-2 border-slate-200">
+              <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4 text-blue-600">
+                <AlertTriangle size={32} />
+              </div>
+              <h3 className="text-xl font-bold text-slate-800 mb-2">Start New Game?</h3>
+              <p className="text-sm text-slate-500 mb-6 px-4">
+                {canKeepProgress
+                  ? 'You have active progress. Do you want to keep your XP, Rank, and Stats for the new session?'
+                  : `You have an active ${gameState?.difficulty ?? ''} session. Changing to ${targetDifficulty} starts a fresh game without carrying over progress.`}
+              </p>
 
-              <button
-                onClick={() => startNewSession(pendingDifficulty || Difficulty.MEDIUM, false)}
-                className="w-full py-3 bg-slate-100 text-slate-600 font-bold rounded-xl hover:bg-slate-200 active:scale-95 transition-all"
-              >
-                Start Fresh (Reset All)
-              </button>
+              <div className="flex flex-col gap-3">
+                {canKeepProgress && (
+                  <button
+                    onClick={() => startNewSession(targetDifficulty, true)}
+                    className="w-full py-3 bg-blue-600 text-white font-bold rounded-xl shadow-md hover:bg-blue-700 active:scale-95 transition-all flex items-center justify-center gap-2"
+                  >
+                    <Zap size={18} fill="currentColor" /> Keep Progress
+                  </button>
+                )}
 
-              <button
-                onClick={() => {
-                  setShowNewGameConfirm(false);
-                  setPendingDifficulty(null);
-                  setIsPaused(false);
-                }}
-                className="mt-2 text-slate-400 hover:text-slate-600 text-xs font-bold uppercase tracking-widest"
-              >
-                Cancel
-              </button>
+                <button
+                  onClick={() => startNewSession(targetDifficulty, false)}
+                  className={`w-full py-3 font-bold rounded-xl active:scale-95 transition-all ${
+                    canKeepProgress
+                      ? 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                      : 'bg-blue-600 text-white shadow-md hover:bg-blue-700'
+                  }`}
+                >
+                  Start Fresh (Reset All)
+                </button>
+
+                <button
+                  onClick={() => {
+                    setShowNewGameConfirm(false);
+                    setPendingDifficulty(null);
+                    setIsPaused(false);
+                  }}
+                  className="mt-2 text-slate-400 hover:text-slate-600 text-xs font-bold uppercase tracking-widest"
+                >
+                  Cancel
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* RANK GUIDE MODAL */}
       {showRankGuide && gameState && (

@@ -182,6 +182,28 @@ export const PERFECT_COMPLETION_VIDEO = "/assets/aistudio/roshi_especial_8163dd4
 export const PERFECT_COMPLETION_QUOTE =
   "Superó por completo mis enseñanzas hace mucho tiempo... Yo ya no tengo nada más que enseñarle como maestro, solo me queda observar hasta dónde es capaz de llegar.";
 
+export const ERROR_PENALTY_VIDEO = "/assets/aistudio/estupido_de0d2571.mp4";
+export const ERROR_PENALTY_MAIN_QUOTE =
+  "Eres una verguenza para los saiyajins! un insecto como tu solo puede pertenecer a la clase baja";
+export const ERROR_PENALTY_QUOTES: string[] = [
+  "Vegeta: «¡Qué vergüenza! ¿Así piensas demostrar tu orgullo?»",
+  "Vegeta: «¡No me hagas reír! ¿De verdad crees que puedes alcanzar la grandeza huyendo de tus derrotas?»",
+  "Vegeta: «¡¿Qué estás haciendo, insecto?! ¡¿Vas a abandonar justo ahora?!»",
+  "Freezer: «¡Por favor! No me digas que esto era lo mejor que podías ofrecer»",
+  "Freezer: «¡Qué vergüenza! Y yo que esperaba encontrar un rival digno de mi tiempo»",
+  "Freezer: «Qué triste... ni siquiera has conseguido obligarme a tomar esto en serio»",
+  "Piccolo: «Deja de buscar excusas y vuelve a concentrarte»",
+  "Goku: «¡Vamos! ¡No me digas que ya te cansaste!»",
+  "Bills: «Hmph... pensé que tenías más determinación»",
+  "Bills: «Vuelve cuando estés preparado para tomarte esto en serio»",
+  "Bills: «Hmph... ¿Eso era todo? Francamente, esperaba algo más interesante»",
+  "Bardock: «¡Levántate! ¡Demuestra que tu voluntad es más fuerte que tu miedo!»",
+  "Bardock: «¡Si todavía puedes luchar, todavía puedes ganar!»",
+  "Bulma: «¡Deja de comportarte como un cobarde y utiliza la cabeza!»",
+  "Milk: «¡Goku jamás habría abandonado un entrenamiento por algo así!»",
+  "Androide No. 18: «¿Ya terminaste? Pensé que aguantarías un poco más»",
+];
+
 export const RANK_UP_SAJAYIN7_GIFS: ReadonlySet<string> = new Set([
   "https://media1.giphy.com/media/v1.Y2lkPTc5MGI3NjExZ2ZrMWMxenNmdXpkcTFkazQ5ZDlkYTFrNWF0aWw4eXNhaDkwNjdwNSZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/dFhhNrjqikhC8/giphy.gif",
   "https://media3.giphy.com/media/v1.Y2lkPTc5MGI3NjExdWczbzJ6bmwxOWUxNWpheTI1MHkyZHFiZWV2bnMzYzEwNDhiY2FqZSZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/8RWjadE23KFyw/giphy.gif",
