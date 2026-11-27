@@ -178,6 +178,10 @@ export const SOUND_RANK_UP_SAJAYIN8 = "https://www.myinstants.com/media/sounds/d
 
 export const RANK_UP_GOHAN_GRITO_VIDEO = "/assets/aistudio/gohan_grito_2f2eb500.mp4";
 
+export const PERFECT_COMPLETION_VIDEO = "/assets/aistudio/roshi_especial_8163dd40.webm";
+export const PERFECT_COMPLETION_QUOTE =
+  "Superó por completo mis enseñanzas hace mucho tiempo... Yo ya no tengo nada más que enseñarle como maestro, solo me queda observar hasta dónde es capaz de llegar.";
+
 export const RANK_UP_SAJAYIN7_GIFS: ReadonlySet<string> = new Set([
   "https://media1.giphy.com/media/v1.Y2lkPTc5MGI3NjExZ2ZrMWMxenNmdXpkcTFkazQ5ZDlkYTFrNWF0aWw4eXNhaDkwNjdwNSZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/dFhhNrjqikhC8/giphy.gif",
   "https://media3.giphy.com/media/v1.Y2lkPTc5MGI3NjExdWczbzJ6bmwxOWUxNWpheTI1MHkyZHFiZWV2bnMzYzEwNDhiY2FqZSZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/8RWjadE23KFyw/giphy.gif",

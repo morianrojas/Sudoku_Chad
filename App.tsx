@@ -30,6 +30,8 @@ import {
   SOUND_RANK_UP_X3_KAMEHA,
   RANK_UP_GOHAN_CELL_GIFS,
   SOUND_RANK_UP_GOHAN_CELL,
+  PERFECT_COMPLETION_VIDEO,
+  PERFECT_COMPLETION_QUOTE,
   INITIAL_REWARD_SOUNDS,
   INITIAL_REWARD_GIFS,
   MAX_MISTAKES_FOR_MAX_RANK,
@@ -394,6 +396,7 @@ const App: React.FC = () => {
     quote: string;
     xp: number;
     rankIndex?: number;
+    isPerfectMastery?: boolean;
   } | null>(null);
 
   // Quote Management Ref
@@ -627,10 +630,11 @@ const App: React.FC = () => {
     }
   }, [inMenu, currentRankIdx, maxRankForCurrentDifficulty, preloadImageUrl]);
 
-  // Preload a couple of rank-up GIFs when visual rewards are active so rank-up opens without network lag
+  // Preload a couple of rank-up GIFs and the perfect completion video when visual rewards are active
   useEffect(() => {
     if (inMenu || !settings.enableVisualRewards) return;
     rankUpGifs.slice(0, 3).forEach(preloadImageUrl);
+    preloadImageUrl(PERFECT_COMPLETION_VIDEO);
   }, [inMenu, settings.enableVisualRewards, rankUpGifs, preloadImageUrl]);
 
   // --- AUDIO HELPERS ---
@@ -827,12 +831,12 @@ const App: React.FC = () => {
   }, [isVictoryQueued, isBreakQueued, startBreakSequence]);
 
   useEffect(() => {
-    if (!showRewardScreen) return;
+    if (!showRewardScreen || currentRewardData?.isPerfectMastery) return;
     const closeTimeout = window.setTimeout(() => {
       handleCloseReward();
     }, settings.rewardDuration);
     return () => clearTimeout(closeTimeout);
-  }, [showRewardScreen, settings.rewardDuration, handleCloseReward]);
+  }, [showRewardScreen, currentRewardData?.isPerfectMastery, settings.rewardDuration, handleCloseReward]);
 
   const handleSkipBreak = useCallback(() => {
     setIsOnBreak(false);
@@ -1255,7 +1259,12 @@ const App: React.FC = () => {
       };
       let queuedReward: {
         gif: string;
-        rewardData: { quote: string; xp: number; rankIndex?: number };
+        rewardData: {
+          quote: string;
+          xp: number;
+          rankIndex?: number;
+          isPerfectMastery?: boolean;
+        };
         isRankUp: boolean;
         rankUpSound?: string;
       } | null = null;
@@ -1331,8 +1340,22 @@ const App: React.FC = () => {
                 gameState.totalEmptyCells
               ).progressPercent;
 
+              const isPerfectClear = isComplete && isCorrectHit && newSessionMistakes === 0;
               if (settings.enableVisualRewards) {
-                if (isRankUpEvent) {
+                if (isPerfectClear) {
+                  queuedReward = {
+                    gif: PERFECT_COMPLETION_VIDEO,
+                    rewardData: {
+                      quote: PERFECT_COMPLETION_QUOTE,
+                      xp: pointsGained,
+                      rankIndex: isRankUpEvent ? newRankIndex : undefined,
+                      isPerfectMastery: true,
+                    },
+                    isRankUp: true,
+                    rankUpSound: '',
+                  };
+                  rewardTriggered = true;
+                } else if (isRankUpEvent) {
                   const { gif, sound } = getRankUpMedia();
                   if (gif) {
                     queuedReward = {
@@ -2931,6 +2954,7 @@ const App: React.FC = () => {
               xp={currentRewardData.xp}
               totalXp={gameState.score}
               rankIndex={currentRewardData.rankIndex}
+              isPerfectMastery={currentRewardData.isPerfectMastery}
               rewardDurationMs={settings.rewardDuration}
               showTimerBar={settings.showRewardTimerBar}
               enableSound={settings.enableRewardSounds}

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { RANKS } from '../data/gameData';
-import { Crown, FastForward, Flame } from 'lucide-react';
+import { Crown, FastForward, Flame, Sparkles, VolumeX } from 'lucide-react';
 
 interface RewardOverlayProps {
   gifUrl: string;
@@ -8,6 +8,7 @@ interface RewardOverlayProps {
   xp: number;
   totalXp?: number;
   rankIndex?: number;
+  isPerfectMastery?: boolean;
   rewardDurationMs: number;
   showTimerBar?: boolean;
   enableSound?: boolean;
@@ -22,39 +23,113 @@ const RewardVideo: React.FC<{
   className: string;
   enableSound: boolean;
   volumePercent: number;
-}> = ({ src, className, enableSound, volumePercent }) => {
+  loop?: boolean;
+  onVideoEnded?: () => void;
+}> = ({ src, className, enableSound, volumePercent, loop = true, onVideoEnded }) => {
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const [isAutoMuted, setIsAutoMuted] = useState(false);
 
+  // Keep volume and user sound preference synchronized without restarting playback
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
     video.volume = Math.max(0, Math.min(1, volumePercent / 100));
+    if (!enableSound) {
+      video.muted = true;
+      setIsAutoMuted(false);
+    } else if (!isAutoMuted) {
+      video.muted = false;
+    }
+  }, [enableSound, volumePercent, isAutoMuted]);
+
+  // Trigger playback cleanly on mount / src change, guarded against React StrictMode double-invoke
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+
+    let cancelled = false;
+    setIsAutoMuted(false);
+    video.volume = Math.max(0, Math.min(1, volumePercent / 100));
+    video.defaultMuted = !enableSound;
     video.muted = !enableSound;
-    video.currentTime = 0;
+    if (video.currentTime > 0) {
+      video.currentTime = 0;
+    }
+
     const playPromise = video.play();
     if (playPromise !== undefined) {
-      playPromise.catch(() => {
-        if (!videoRef.current) return;
-        videoRef.current.muted = true;
-        videoRef.current.play().catch(() => {});
+      playPromise.catch((err: unknown) => {
+        if (cancelled) return;
+        const errName = err instanceof DOMException ? err.name : '';
+        if (errName === 'AbortError') return;
+
+        if (enableSound) {
+          video.muted = true;
+          setIsAutoMuted(true);
+          video.play().catch(() => {});
+        }
       });
     }
+
     return () => {
+      cancelled = true;
       video.pause();
-      video.currentTime = 0;
     };
-  }, [src, enableSound, volumePercent]);
+  }, [src]);
+
+  // If browser autoplay policy blocked unmuted playback, unmute automatically on next interaction
+  useEffect(() => {
+    if (!isAutoMuted || !enableSound) return;
+    const unlockSound = () => {
+      const video = videoRef.current;
+      if (!video) return;
+      video.muted = false;
+      video.volume = Math.max(0, Math.min(1, volumePercent / 100));
+      setIsAutoMuted(false);
+      if (video.paused) {
+        video.play().catch(() => {});
+      }
+    };
+    window.addEventListener('pointerdown', unlockSound, { once: true });
+    window.addEventListener('keydown', unlockSound, { once: true });
+    return () => {
+      window.removeEventListener('pointerdown', unlockSound);
+      window.removeEventListener('keydown', unlockSound);
+    };
+  }, [isAutoMuted, enableSound, volumePercent]);
 
   return (
-    <video
-      ref={videoRef}
-      src={src}
-      autoPlay
-      loop
-      playsInline
-      muted={!enableSound}
-      className={className}
-    />
+    <div className="relative">
+      <video
+        ref={videoRef}
+        src={src}
+        loop={loop}
+        playsInline
+        preload="auto"
+        onEnded={onVideoEnded}
+        className={className}
+      />
+      {isAutoMuted && enableSound && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            const video = videoRef.current;
+            if (!video) return;
+            video.muted = false;
+            video.volume = Math.max(0, Math.min(1, volumePercent / 100));
+            setIsAutoMuted(false);
+            if (video.paused) {
+              video.play().catch(() => {});
+            }
+          }}
+          className="absolute bottom-3 right-3 z-20 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-950/85 hover:bg-slate-900 border border-cyan-300/60 text-cyan-200 text-xs font-bold shadow-lg backdrop-blur-sm transition-all cursor-pointer"
+        >
+          <VolumeX size={14} className="text-amber-300" />
+          <span>Activar audio</span>
+        </button>
+      )}
+    </div>
   );
 };
 
@@ -339,6 +414,30 @@ const RANKUP_ASCENDING_SPARKS = Array.from({ length: 24 }, (_, i) => ({
           : 'bg-slate-100 shadow-[0_0_10px_rgba(248,250,252,0.9)]',
 }));
 
+// Exclusive 32 Kamehameha cyan-azure & golden mastery energy sparks for Perfect Clear
+const PERFECT_MASTERY_SPARKS = Array.from({ length: 32 }, (_, i) => {
+  const dir = i % 2 === 0 ? 1 : -1;
+  return {
+    id: i,
+    left: `${2 + ((i * 3.1) % 96)}%`,
+    width: `${3 + (i % 4)}px`,
+    height: `${14 + (i % 5) * 4}px`,
+    driftA: `${dir * (16 + (i % 4) * 8)}px`,
+    driftB: `${-dir * (12 + (i % 5) * 6)}px`,
+    driftC: `${dir * (8 + (i % 3) * 7)}px`,
+    duration: `${1.25 + (i % 6) * 0.16}s`,
+    delay: `${-((i % 9) * 0.18)}s`,
+    color:
+      i % 4 === 0
+        ? 'bg-cyan-300 shadow-[0_0_14px_rgba(103,232,249,0.98)]'
+        : i % 4 === 1
+          ? 'bg-sky-400 shadow-[0_0_14px_rgba(56,189,248,0.98)]'
+          : i % 4 === 2
+            ? 'bg-amber-300 shadow-[0_0_14px_rgba(252,211,77,0.95)]'
+            : 'bg-white shadow-[0_0_14px_rgba(255,255,255,0.98)]',
+  };
+});
+
 const NormalParticlesLayer: React.FC<{ variant: ParticleVariant }> = React.memo(({ variant }) => {
   switch (variant) {
     case 'embers':
@@ -475,6 +574,7 @@ const RewardOverlay: React.FC<RewardOverlayProps> = React.memo(
     xp,
     totalXp,
     rankIndex,
+    isPerfectMastery = false,
     rewardDurationMs,
     showTimerBar = false,
     enableSound = true,
@@ -485,14 +585,139 @@ const RewardOverlay: React.FC<RewardOverlayProps> = React.memo(
     const rankDef = isRankUp ? RANKS[rankIndex] : null;
     const [crestImgFailed, setCrestImgFailed] = useState(false);
     const [activePreset] = useState<NormalRewardPresetId>(() =>
-      isRankUp ? 'titan-surge' : popNextRewardPreset()
+      isRankUp || isPerfectMastery ? 'titan-surge' : popNextRewardPreset()
     );
 
     useEffect(() => {
       setCrestImgFailed(false);
     }, [rankDef?.img]);
 
-    const animInstanceKey = `${isRankUp ? `rank-${rankIndex}` : activePreset}-${gifUrl}-${xp}`;
+    const animInstanceKey = `${
+      isPerfectMastery ? 'perfect-mastery' : isRankUp ? `rank-${rankIndex}` : activePreset
+    }-${gifUrl}-${xp}`;
+
+    if (isPerfectMastery) {
+      return (
+        <div
+          className="fixed inset-0 z-[60] flex flex-col items-center justify-center bg-slate-950/95 p-4 overflow-hidden anim-reward-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Perfect completion master reward"
+        >
+          {/* Exclusive Kamehameha Cyan-Azure & Mastery Gold Radial Aura + Shockwave Rings */}
+          <div
+            className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden"
+            aria-hidden="true"
+          >
+            <div
+              className="absolute inset-0"
+              style={{
+                background:
+                  'radial-gradient(circle at 50% 48%, rgba(56,189,248,0.28), rgba(37,99,235,0.16) 42%, rgba(250,204,21,0.08) 60%, transparent 78%)',
+              }}
+            />
+            <div className="w-72 h-72 sm:w-96 sm:h-96 rounded-full border-2 border-cyan-300/65 anim-perfect-ring" />
+            <div className="absolute w-72 h-72 sm:w-96 sm:h-96 rounded-full border-2 border-amber-300/50 anim-perfect-ring-delayed" />
+          </div>
+
+          {/* Layer 1: Exclusive 32 Ascending Energy Sparks */}
+          <div className="pointer-events-none absolute inset-0 overflow-hidden z-[1]" aria-hidden="true">
+            {PERFECT_MASTERY_SPARKS.map((spark) => (
+              <span
+                key={spark.id}
+                className={`block absolute -bottom-[4vh] rounded-full anim-perfect-spark ${spark.color}`}
+                style={
+                  {
+                    left: spark.left,
+                    width: spark.width,
+                    height: spark.height,
+                    '--p-drift-a': spark.driftA,
+                    '--p-drift-b': spark.driftB,
+                    '--p-drift-c': spark.driftC,
+                    animationDuration: spark.duration,
+                    animationDelay: spark.delay,
+                  } as React.CSSProperties
+                }
+              />
+            ))}
+          </div>
+
+          {/* Layer 2: Master Header + Exclusive Quote */}
+          <div
+            key={`perfect-title-${animInstanceKey}`}
+            className="relative z-10 text-center max-w-2xl w-full px-3 mb-3 sm:mb-4 flex flex-col items-center anim-perfect-quote"
+          >
+            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-cyan-500/15 border border-cyan-300/45 text-cyan-200 text-[11px] font-black uppercase tracking-[0.24em] mb-2 shadow-[0_0_20px_rgba(56,189,248,0.25)]">
+              <Sparkles size={13} className="text-amber-300" />
+              <span>PERFECT BOARD • ZERO MISTAKES</span>
+              {rankDef && (
+                <>
+                  <span className="text-cyan-400/60">•</span>
+                  <span className="text-amber-300">{rankDef.name}</span>
+                </>
+              )}
+            </div>
+
+            <p className="text-sm sm:text-lg font-bold italic leading-relaxed text-transparent bg-clip-text bg-gradient-to-r from-cyan-100 via-white to-amber-200 drop-shadow-[0_2px_12px_rgba(56,189,248,0.35)] max-w-xl">
+              «{quote}»
+            </p>
+          </div>
+
+          {/* Layer 3: Master Roshi Exclusive Video Stage */}
+          <div
+            key={`perfect-video-${animInstanceKey}`}
+            className="relative z-10 anim-rank-gif-entry"
+          >
+            <div className="rounded-xl overflow-hidden border-2 border-cyan-300/80 bg-slate-950 anim-perfect-aura">
+              {gifUrl &&
+                (isVideoMedia(gifUrl) ? (
+                  <RewardVideo
+                    src={gifUrl}
+                    enableSound={enableSound}
+                    volumePercent={volumePercent}
+                    loop={false}
+                    onVideoEnded={onClose}
+                    className="block max-w-[88vw] max-h-[44vh] sm:max-h-[48vh] w-auto h-auto object-contain"
+                  />
+                ) : (
+                  <img
+                    src={gifUrl}
+                    alt="Perfect Mastery Reward"
+                    referrerPolicy="no-referrer"
+                    className="block max-w-[88vw] max-h-[44vh] sm:max-h-[48vh] w-auto h-auto object-contain"
+                  />
+                ))}
+            </div>
+          </div>
+
+          {/* Layer 4: XP Summary + Continue / Skip to Stats */}
+          <div
+            key={`perfect-xp-${animInstanceKey}`}
+            className="relative z-10 mt-3.5 sm:mt-5 flex flex-col items-center gap-3"
+          >
+            <div className="inline-flex items-center gap-2.5 px-5 py-2 rounded-xl bg-slate-900/90 border border-cyan-300/45 shadow-[0_0_24px_rgba(56,189,248,0.28)] text-sm sm:text-base font-extrabold tracking-wide text-slate-100 tabular-nums">
+              <span className="text-cyan-300">
+                {xp > 0 ? `+${xp} XP` : 'PERFECT CLEAR'}
+              </span>
+              {totalXp !== undefined && (
+                <>
+                  <span className="text-slate-500">|</span>
+                  <span className="text-amber-200">Total: {totalXp.toLocaleString()} XP</span>
+                </>
+              )}
+            </div>
+
+            <button
+              onClick={onClose}
+              className="pointer-events-auto min-h-[44px] px-6 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold uppercase tracking-widest text-xs sm:text-sm border border-cyan-300/45 backdrop-blur-sm transition-all active:scale-95 flex items-center gap-2 whitespace-nowrap anim-rank-btn"
+            >
+              <span>Skip to Stats</span>
+              <FastForward size={15} />
+            </button>
+          </div>
+        </div>
+      );
+    }
 
     if (isRankUp && rankDef) {
       return (

@@ -227,6 +227,81 @@
         animation: chad-rank-btn-in 0.3s cubic-bezier(0.16, 1, 0.3, 1) 0.08s both;
       }
 
+      /* === EXCLUSIVE PERFECT MASTERY (KAMEHAMEHA MASTER) CHOREOGRAPHY === */
+      @keyframes chad-perfect-spark-surge {
+        0% {
+          opacity: 0;
+          transform: translate3d(0, 0, 0) scaleY(0.55) scaleX(0.9);
+        }
+        10% {
+          opacity: 1;
+        }
+        32% {
+          opacity: 0.98;
+          transform: translate3d(var(--p-drift-a, 18px), -32vh, 0) scaleY(1.28) scaleX(1.05);
+        }
+        65% {
+          opacity: 0.9;
+          transform: translate3d(var(--p-drift-b, -14px), -68vh, 0) scaleY(1.05) scaleX(0.95);
+        }
+        100% {
+          opacity: 0;
+          transform: translate3d(var(--p-drift-c, 10px), -114vh, 0) scaleY(0.45) scaleX(0.75);
+        }
+      }
+      @keyframes chad-perfect-ring-pulse {
+        0% {
+          opacity: 0.92;
+          transform: scale(0.28);
+        }
+        65% {
+          opacity: 0.38;
+        }
+        100% {
+          opacity: 0;
+          transform: scale(2.65);
+        }
+      }
+      @keyframes chad-perfect-aura-pulse {
+        0%, 100% {
+          box-shadow: 0 0 36px rgba(56, 189, 248, 0.58), 0 0 74px rgba(37, 99, 235, 0.38), 0 0 18px rgba(250, 204, 21, 0.35);
+        }
+        50% {
+          box-shadow: 0 0 56px rgba(34, 211, 238, 0.85), 0 0 105px rgba(59, 130, 246, 0.52), 0 0 28px rgba(251, 191, 36, 0.55);
+        }
+      }
+      @keyframes chad-perfect-quote-reveal {
+        0% {
+          opacity: 0;
+          transform: translateY(14px) scale(0.96);
+        }
+        100% {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+        }
+      }
+      .anim-perfect-spark {
+        animation-name: chad-perfect-spark-surge;
+        animation-timing-function: linear;
+        animation-iteration-count: infinite;
+        animation-fill-mode: both;
+        will-change: transform, opacity;
+      }
+      .anim-perfect-ring {
+        animation: chad-perfect-ring-pulse 1.35s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+        will-change: transform, opacity;
+      }
+      .anim-perfect-ring-delayed {
+        animation: chad-perfect-ring-pulse 1.35s cubic-bezier(0.16, 1, 0.3, 1) 0.68s infinite;
+        will-change: transform, opacity;
+      }
+      .anim-perfect-aura {
+        animation: chad-perfect-aura-pulse 2.2s ease-in-out infinite;
+      }
+      .anim-perfect-quote {
+        animation: chad-perfect-quote-reveal 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
+      }
+
       /* === 6 NORMAL REWARD PRESETS (TEXT + GIF + PARTICLES) === */
       /* 1. Titan Surge (Elastic Rebound + Levitate + Ember Drift) */
       @keyframes chad-text-titan-surge {
@@ -614,7 +689,12 @@
         .animate-break-backdrop,
         .animate-break-card,
         .animate-break-breathe,
-        .animate-break-ring-ripple {
+        .animate-break-ring-ripple,
+        .anim-perfect-spark,
+        .anim-perfect-ring,
+        .anim-perfect-ring-delayed,
+        .anim-perfect-aura,
+        .anim-perfect-quote {
           animation: none !important;
         }
       }
