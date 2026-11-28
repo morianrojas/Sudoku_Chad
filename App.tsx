@@ -31,6 +31,10 @@ import {
   SOUND_RANK_UP_X3_KAMEHA,
   RANK_UP_GOHAN_CELL_GIFS,
   SOUND_RANK_UP_GOHAN_CELL,
+  GENKIDAMA_RANK_UP_GIFS,
+  SOUND_GENKIDAMA_RANK_UP,
+  RANK_UP_VEGETA_TRANS_GIFS,
+  SOUND_RANK_UP_VEGETA_TRANS,
   PERFECT_COMPLETION_VIDEO,
   PERFECT_COMPLETION_QUOTE,
   IMPERFECT_COMPLETION_VIDEO,
@@ -409,6 +413,7 @@ const App: React.FC = () => {
     isErrorPenalty?: boolean;
     isSurrenderPenalty?: boolean;
     surrenderReason?: 'new-game' | 'undo';
+    customDurationMs?: number;
   } | null>(null);
 
   // Quote Management Refs
@@ -663,6 +668,7 @@ const App: React.FC = () => {
   useEffect(() => {
     if (inMenu || !settings.enableVisualRewards) return;
     rankUpGifs.slice(0, 3).forEach(preloadImageUrl);
+    GENKIDAMA_RANK_UP_GIFS.forEach(preloadImageUrl);
     preloadImageUrl(PERFECT_COMPLETION_VIDEO);
     preloadImageUrl(IMPERFECT_COMPLETION_VIDEO);
     preloadImageUrl(ERROR_PENALTY_VIDEO);
@@ -781,44 +787,65 @@ const App: React.FC = () => {
   }, []);
 
   // --- RANK UP MEDIA LOGIC ---
-  const getRankUpMedia = useCallback(() => {
-    const currentGifs = rankUpGifs.length > 0 ? [...rankUpGifs] : [...RANK_UP_GIFS];
-    const gifIdx = Math.floor(Math.random() * currentGifs.length);
-    const selectedGif = currentGifs[gifIdx];
-    const nextGifs = currentGifs.filter((_, i) => i !== gifIdx);
-    setRankUpGifs(nextGifs.length === 0 ? [...RANK_UP_GIFS] : nextGifs);
+  const getRankUpMedia = useCallback(
+    (targetRankIndex: number, difficulty: Difficulty) => {
+      const penultimateRankIndex = MAX_RANK_INDEX_BY_DIFFICULTY[difficulty] - 1;
+      if (targetRankIndex === penultimateRankIndex && GENKIDAMA_RANK_UP_GIFS.length > 0) {
+        const randomGif =
+          GENKIDAMA_RANK_UP_GIFS[Math.floor(Math.random() * GENKIDAMA_RANK_UP_GIFS.length)];
+        return {
+          gif: randomGif,
+          sound: SOUND_GENKIDAMA_RANK_UP,
+          customDurationMs: Math.max(settings.rewardDuration, 13800),
+        };
+      }
 
-    let selectedSound: string;
-    if (RANK_UP_SPECIAL_GIFS.has(selectedGif)) {
-      const currentSpecial =
-        rankUpSpecialSounds.length > 0 ? [...rankUpSpecialSounds] : [...RANK_UP_SPECIAL_SOUNDS];
-      const soundIdx = Math.floor(Math.random() * currentSpecial.length);
-      selectedSound = currentSpecial[soundIdx];
-      const nextSpecial = currentSpecial.filter((_, i) => i !== soundIdx);
-      setRankUpSpecialSounds(
-        nextSpecial.length === 0 ? [...RANK_UP_SPECIAL_SOUNDS] : nextSpecial
-      );
-    } else if (selectedGif === RANK_UP_GOHAN_GRITO_VIDEO) {
-      // Video includes its own audio track; skip external rank-up MP3 playback
-      selectedSound = '';
-    } else if (RANK_UP_SAJAYIN8_GIFS.has(selectedGif)) {
-      selectedSound = SOUND_RANK_UP_SAJAYIN8;
-    } else if (RANK_UP_SAJAYIN7_GIFS.has(selectedGif)) {
-      selectedSound = SOUND_RANK_UP_SAJAYIN7;
-    } else if (RANK_UP_X3_KAMEHA_GIFS.has(selectedGif)) {
-      selectedSound = SOUND_RANK_UP_X3_KAMEHA;
-    } else if (RANK_UP_GOHAN_CELL_GIFS.has(selectedGif)) {
-      selectedSound = SOUND_RANK_UP_GOHAN_CELL;
-    } else {
-      const currentSounds = rankUpSounds.length > 0 ? [...rankUpSounds] : [...RANK_UP_SOUNDS];
-      const soundIdx = Math.floor(Math.random() * currentSounds.length);
-      selectedSound = currentSounds[soundIdx];
-      const nextSounds = currentSounds.filter((_, i) => i !== soundIdx);
-      setRankUpSounds(nextSounds.length === 0 ? [...RANK_UP_SOUNDS] : nextSounds);
-    }
+      const currentGifs = rankUpGifs.length > 0 ? [...rankUpGifs] : [...RANK_UP_GIFS];
+      const gifIdx = Math.floor(Math.random() * currentGifs.length);
+      const selectedGif = currentGifs[gifIdx];
+      const nextGifs = currentGifs.filter((_, i) => i !== gifIdx);
+      setRankUpGifs(nextGifs.length === 0 ? [...RANK_UP_GIFS] : nextGifs);
 
-    return { gif: selectedGif, sound: selectedSound };
-  }, [rankUpGifs, rankUpSounds, rankUpSpecialSounds]);
+      let selectedSound: string;
+      let extraSound: string | undefined;
+      let customDurationMs: number | undefined;
+
+      if (RANK_UP_SPECIAL_GIFS.has(selectedGif)) {
+        const currentSpecial =
+          rankUpSpecialSounds.length > 0 ? [...rankUpSpecialSounds] : [...RANK_UP_SPECIAL_SOUNDS];
+        const soundIdx = Math.floor(Math.random() * currentSpecial.length);
+        selectedSound = currentSpecial[soundIdx];
+        const nextSpecial = currentSpecial.filter((_, i) => i !== soundIdx);
+        setRankUpSpecialSounds(
+          nextSpecial.length === 0 ? [...RANK_UP_SPECIAL_SOUNDS] : nextSpecial
+        );
+      } else if (selectedGif === RANK_UP_GOHAN_GRITO_VIDEO) {
+        // Video includes its own audio track; skip external rank-up MP3 playback
+        selectedSound = '';
+      } else if (RANK_UP_SAJAYIN8_GIFS.has(selectedGif)) {
+        selectedSound = SOUND_RANK_UP_SAJAYIN8;
+      } else if (RANK_UP_SAJAYIN7_GIFS.has(selectedGif)) {
+        selectedSound = SOUND_RANK_UP_SAJAYIN7;
+      } else if (RANK_UP_X3_KAMEHA_GIFS.has(selectedGif)) {
+        selectedSound = SOUND_RANK_UP_X3_KAMEHA;
+      } else if (RANK_UP_GOHAN_CELL_GIFS.has(selectedGif)) {
+        selectedSound = SOUND_RANK_UP_GOHAN_CELL;
+      } else if (RANK_UP_VEGETA_TRANS_GIFS.has(selectedGif)) {
+        selectedSound = SOUND_RANK_UP_VEGETA_TRANS;
+        extraSound = SOUND_REWARD_MAIN;
+        customDurationMs = 9000;
+      } else {
+        const currentSounds = rankUpSounds.length > 0 ? [...rankUpSounds] : [...RANK_UP_SOUNDS];
+        const soundIdx = Math.floor(Math.random() * currentSounds.length);
+        selectedSound = currentSounds[soundIdx];
+        const nextSounds = currentSounds.filter((_, i) => i !== soundIdx);
+        setRankUpSounds(nextSounds.length === 0 ? [...RANK_UP_SOUNDS] : nextSounds);
+      }
+
+      return { gif: selectedGif, sound: selectedSound, extraSound, customDurationMs };
+    },
+    [rankUpGifs, rankUpSounds, rankUpSpecialSounds, settings.rewardDuration]
+  );
 
   const startBreakSequence = useCallback(
     (delay = 2000) => {
@@ -898,9 +925,10 @@ const App: React.FC = () => {
     ) {
       return;
     }
+    const effectiveDurationMs = currentRewardData?.customDurationMs ?? settings.rewardDuration;
     const closeTimeout = window.setTimeout(() => {
       handleCloseReward();
-    }, settings.rewardDuration);
+    }, effectiveDurationMs);
     return () => clearTimeout(closeTimeout);
   }, [
     showRewardScreen,
@@ -908,6 +936,7 @@ const App: React.FC = () => {
     currentRewardData?.isTrainingCompletion,
     currentRewardData?.isErrorPenalty,
     currentRewardData?.isSurrenderPenalty,
+    currentRewardData?.customDurationMs,
     settings.rewardDuration,
     handleCloseReward,
   ]);
@@ -1384,9 +1413,11 @@ const App: React.FC = () => {
           isPerfectMastery?: boolean;
           isTrainingCompletion?: boolean;
           isErrorPenalty?: boolean;
+          customDurationMs?: number;
         };
         isRankUp: boolean;
         rankUpSound?: string;
+        extraRankUpSound?: string;
       } | null = null;
 
       let isComplete = true;
@@ -1497,7 +1528,10 @@ const App: React.FC = () => {
                   };
                   rewardTriggered = true;
                 } else if (isRankUpEvent) {
-                  const { gif, sound } = getRankUpMedia();
+                  const { gif, sound, extraSound, customDurationMs } = getRankUpMedia(
+                    newRankIndex,
+                    gameState.difficulty
+                  );
                   if (gif) {
                     queuedReward = {
                       gif,
@@ -1505,9 +1539,11 @@ const App: React.FC = () => {
                         quote: `NEW RANK: ${RANKS[newRankIndex].name}`,
                         xp: pointsGained,
                         rankIndex: newRankIndex,
+                        customDurationMs,
                       },
                       isRankUp: true,
                       rankUpSound: sound,
+                      extraRankUpSound: extraSound,
                     };
                     rewardTriggered = true;
                   }
@@ -1578,7 +1614,10 @@ const App: React.FC = () => {
                 };
                 rewardTriggered = true;
               } else if (didRankUpOnFinalCell) {
-                const { gif, sound } = getRankUpMedia();
+                const { gif, sound, extraSound, customDurationMs } = getRankUpMedia(
+                  newRankIndex,
+                  gameState.difficulty
+                );
                 if (gif) {
                   queuedReward = {
                     gif,
@@ -1586,9 +1625,11 @@ const App: React.FC = () => {
                       quote: `NEW RANK: ${RANKS[newRankIndex].name}`,
                       xp: 0,
                       rankIndex: newRankIndex,
+                      customDurationMs,
                     },
                     isRankUp: true,
                     rankUpSound: sound,
+                    extraRankUpSound: extraSound,
                   };
                   rewardTriggered = true;
                 }
@@ -1771,9 +1812,14 @@ const App: React.FC = () => {
             setShowRewardScreen(true);
 
             if (settings.enableRewardSounds) {
-              if (rewardToOpen.isRankUp && rewardToOpen.rankUpSound) {
-                playSound(rewardToOpen.rankUpSound, settings.volumeRewardMain);
-              } else if (!rewardToOpen.isRankUp) {
+              if (rewardToOpen.isRankUp) {
+                if (rewardToOpen.rankUpSound) {
+                  playSound(rewardToOpen.rankUpSound, settings.volumeRewardMain);
+                }
+                if (rewardToOpen.extraRankUpSound) {
+                  playSound(rewardToOpen.extraRankUpSound, settings.volumeRewardMain);
+                }
+              } else {
                 playSound(SOUND_REWARD_MAIN, settings.volumeRewardMain);
                 playRandomReward();
               }
@@ -1798,9 +1844,14 @@ const App: React.FC = () => {
           setShowRewardScreen(true);
 
           if (settings.enableRewardSounds) {
-            if (queuedReward.isRankUp && queuedReward.rankUpSound) {
-              playSound(queuedReward.rankUpSound, settings.volumeRewardMain);
-            } else if (!queuedReward.isRankUp) {
+            if (queuedReward.isRankUp) {
+              if (queuedReward.rankUpSound) {
+                playSound(queuedReward.rankUpSound, settings.volumeRewardMain);
+              }
+              if (queuedReward.extraRankUpSound) {
+                playSound(queuedReward.extraRankUpSound, settings.volumeRewardMain);
+              }
+            } else {
               playSound(SOUND_REWARD_MAIN, settings.volumeRewardMain);
               playRandomReward();
             }
@@ -3322,7 +3373,7 @@ const App: React.FC = () => {
               isErrorPenalty={currentRewardData.isErrorPenalty}
               isSurrenderPenalty={currentRewardData.isSurrenderPenalty}
               surrenderReason={currentRewardData.surrenderReason}
-              rewardDurationMs={settings.rewardDuration}
+              rewardDurationMs={currentRewardData.customDurationMs ?? settings.rewardDuration}
               showTimerBar={settings.showRewardTimerBar}
               enableSound={settings.enableRewardSounds}
               volumePercent={settings.volumeRewardMain}

@@ -99,7 +99,6 @@ export const RANK_UP_GIFS: string[] = [
   "https://media3.giphy.com/media/v1.Y2lkPTc5MGI3NjExem14ejNkMXZ3d2ZnanY5ZzJwbW4wM2VoN2JjMXRiM3ZlaWtuY2FjdiZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/v1yiPQCjfH559zeUvq/giphy.gif",
   "https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExcDRiZDdoNzJnZW1iZXJtOG9lY3kyeHBkaHByNzhzdnE0OGZ6NTg2YyZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/XGBAmjqA0RJyU/giphy.gif",
   "https://media1.giphy.com/media/v1.Y2lkPTc5MGI3NjExbWI4N2t3eXNtZW5vejhlZW95eDh1c3UzODYybm11N3VkMWI4Y2tzYyZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/Fnq53a9jm1m5W/giphy.gif",
-  "https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExNXF4cDM0a2puNXpobHN3OGdlaTVsZ3Jsb2lvcW02dW56YzcyMmw1eiZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/vxAtUKv6Pkv2rXfyz5/giphy.gif",
   "https://media3.giphy.com/media/v1.Y2lkPTc5MGI3NjExamU1OXpwMXF6dDBmM21nOHE1cG96Z2NkcGU4MzQ2NGJ1bDhjbjVpeCZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/fRFNQ4YC5xWPS/giphy.gif",
   "https://media3.giphy.com/media/v1.Y2lkPTc5MGI3NjExYmswYWI1aTcxOWJuZmhodzQ2dHVubDdtZWVleXNydTFqcHoxdng2YiZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/fFDi3RORXxZl5VNI3y/giphy.gif",
   "https://media3.giphy.com/media/v1.Y2lkPTc5MGI3NjExdm9keXNmY2ZlYmhoZHAyN3V1aGM1enBybHN3dWVjMnpiZWlhOGJtMSZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/v1yiPQCjfH559zeUvq/giphy.gif",
@@ -138,7 +137,14 @@ export const RANK_UP_GIFS: string[] = [
   "https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExOHFmcGxwZTcyNGtiOGNieTB0NHJuc2t1aWNoemhtdGpqOGwydG13YyZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/wNJGCl9Z52r2Etyp6h/giphy.gif",
   "https://media2.giphy.com/media/v1.Y2lkPTc5MGI3NjExOG9mOG13ZzMycDBicnRpZ2ZhNnBuaDA2czFiaDhwNm12Y3J4NnBtZSZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/Zx0Gzud3Wqzbq/giphy.gif",
   "https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExcnM5djQzb3Q0NG53MG83c3N6Zzhma3poMWxmYWM2bzExZnFtZWk0aSZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/iZpxtdURKd5LO/giphy.gif",
-  "https://media3.giphy.com/media/v1.Y2lkPTc5MGI3NjExenN1cXpuaHh6cnIxNnF1enZvOHNnMnI2MjBncDVsM2N6NHd2YjNwZyZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/l4GomTccooD6M/giphy.gif"
+  "https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExbThwaXBqa2E1eXZ6dmpwNndhc3VybXR4MWtudW10ZDNpenI0NHprYSZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/biV8uziFIQCyI/giphy.gif",
+  "https://media3.giphy.com/media/v1.Y2lkPTc5MGI3NjExdHJnZGwydjBzNGI5eXQycnF1dDZ1cngzbHpjYnVtdXg0ZnFnZGxtYiZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/v2nG3hjkGlOuY/giphy.gif",
+  "https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExbjR5MXo2eDJvcTF1NWM3enNtYm04Z3ZxZDUzdHFmcW8xcnBvODJ1ciZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/ixYRj3H9HOzWE/giphy.gif",
+  "https://media2.giphy.com/media/v1.Y2lkPTc5MGI3NjExenZkcGE1Z25jMHhsdGZoazB0MW5xOGtpaGlvYTNoeHUzN2RyMmgwbyZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/JDXBQaQynNKBNFLsk9/giphy.gif",
+  "https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExcDU2eGh4Z284aWVreWZhOWR1NmJyc3Z3ZXd2c2dqMWp2cmxkZGF6ciZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/EjLTU9HAnnskywtJ9j/giphy.gif",
+  "https://media2.giphy.com/media/v1.Y2lkPTc5MGI3NjExZWF4bnV0N2dkdXZxYm9oY2c1aWdjNXdlZnVxbTh1Zmhvemx0NzRydyZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/fxnEiGnEp5uzr67cwE/giphy.gif",
+  "https://media3.giphy.com/media/v1.Y2lkPTc5MGI3NjExenN1cXpuaHh6cnIxNnF1enZvOHNnMnI2MjBncDVsM2N6NHd2YjNwZyZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/l4GomTccooD6M/giphy.gif",
+  "https://media3.giphy.com/media/v1.Y2lkPTc5MGI3NjExZXBqN2hrYmdocmNwazN0ajdiNWoxam1lbjQ1cXVjd3F1emtweTkzeCZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/do0xfdH2Ssh56/giphy.gif"
 ];
 
 export const RANK_UP_SOUNDS: string[] = [
@@ -171,6 +177,7 @@ export const RANK_UP_SPECIAL_SOUNDS: string[] = [
 export const RANK_UP_SAJAYIN8_GIFS: ReadonlySet<string> = new Set([
   "https://media1.giphy.com/media/v1.Y2lkPTc5MGI3NjExcWlwOXE2aWN2cjh3NnF4cnMyZndhMDVpOGV4NXl0aWwzYTgwN3NndiZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/LdzYJipCrdJqU/giphy.gif",
   "https://media4.giphy.com/media/v1.Y2lkPTc5MGI3NjExeGQ4cG9oNTYyOWZ3N3JwMHJ2aWZqcm9iMTczZDg1MW1mY3JvaHhtdCZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/XlM7J1gbWvjos/giphy.gif",
+  "https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExbThwaXBqa2E1eXZ6dmpwNndhc3VybXR4MWtudW10ZDNpenI0NHprYSZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/biV8uziFIQCyI/giphy.gif",
   "https://media1.giphy.com/media/v1.Y2lkPTc5MGI3NjExbmcxOWhnNHhiOGF1dGR6OXB2MjB1dWp4NDJkM20yZWozaXAzbXU0NCZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/cG9ZsB2efsb7KH9sdv/giphy.gif"
 ]);
 
@@ -233,6 +240,27 @@ export const RANK_UP_GOHAN_CELL_GIFS: ReadonlySet<string> = new Set([
 ]);
 
 export const SOUND_RANK_UP_GOHAN_CELL = "https://www.myinstants.com/media/sounds/gohan-kill-cell.mp3";
+
+export const GENKIDAMA_RANK_UP_GIFS: string[] = [
+  "https://media4.giphy.com/media/v1.Y2lkPTc5MGI3NjExemYyYTFhMmRiNmZ6bXNqZ3BobWRjanpncDlzZmhwazIybDh3N3dlZCZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/13SBMZWCrSjw6A/giphy.gif",
+  "https://media2.giphy.com/media/v1.Y2lkPTc5MGI3NjExd2VkOGxyMnUyeGRueHMyc2R0OHVxbmN1Y2dsc2t5MmhtZmV4ZG0ydSZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/1JmzUXJRMwIOk/giphy.gif",
+];
+
+export const SOUND_GENKIDAMA_RANK_UP = "/assets/aistudio/genkidama_3e087736.MP3";
+
+export const RANK_UP_VEGETA_TRANS_GIFS: ReadonlySet<string> = new Set([
+  "https://media3.giphy.com/media/v1.Y2lkPTc5MGI3NjExdHJnZGwydjBzNGI5eXQycnF1dDZ1cngzbHpjYnVtdXg0ZnFnZGxtYiZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/v2nG3hjkGlOuY/giphy.gif",
+  "https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExbjR5MXo2eDJvcTF1NWM3enNtYm04Z3ZxZDUzdHFmcW8xcnBvODJ1ciZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/ixYRj3H9HOzWE/giphy.gif",
+  "https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExOGloOXphOXhxM2JiaXNrYTg1eGVmNnFiNnlsdjNuc3ZmZXBrZTR3cCZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/kn8JiOi66qJgs/giphy.gif",
+  "https://media3.giphy.com/media/v1.Y2lkPTc5MGI3NjExZXBqN2hrYmdocmNwazN0ajdiNWoxam1lbjQ1cXVjd3F1emtweTkzeCZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/do0xfdH2Ssh56/giphy.gif",
+  "https://media3.giphy.com/media/v1.Y2lkPTc5MGI3NjExNDZocjZ5MWVrcXd6dXdxNXN4MzY0aDd1YWxpd3c0YjdtcjA4dzZycyZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/do0xfdH2Ssh56/giphy.gif",
+  "https://media3.giphy.com/media/v1.Y2lkPTc5MGI3NjExamU1OXpwMXF6dDBmM21nOHE1cG96Z2NkcGU4MzQ2NGJ1bDhjbjVpeCZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/fRFNQ4YC5xWPS/giphy.gif",
+  "https://media3.giphy.com/media/v1.Y2lkPTc5MGI3NjExb2ViaG5tczVwNnE4dGVxMWFmdjQ5YWtyN2ZzYzV0OW1sbDUwbW1ociZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/Kqffsuchuki2s/giphy.gif",
+  "https://media4.giphy.com/media/v1.Y2lkPTc5MGI3NjExNHFrNDFsMjBndzNyc2t5MHJtODhsNWo5MXd0bzU3NHExdHhpM3RlMSZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/ueISkGMBeb5kI/giphy.gif",
+  "https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExOHRjZnhzbjBoa3JtMjJjam9yYW94c3N3Njl4b29odHd5NHZsNGhlbCZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/kn8JiOi66qJgs/giphy.gif"
+]);
+
+export const SOUND_RANK_UP_VEGETA_TRANS = "/assets/aistudio/vegeta_trans_1e3593b4.MP3";
 
 export const INITIAL_REWARD_SOUNDS: string[] = [
 "https\://www\.myinstants.com/media/sounds/minigame-sound-1.mp3",
