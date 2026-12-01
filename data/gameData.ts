@@ -1,6 +1,4 @@
 import { Difficulty } from '../types';
-import rankIridescentImg from '../src/assets/images/rank_iridescent_1794563145695.jpg';
-import rankChampionImg from '../src/assets/images/rank_champion_1794563145910.jpg';
 
 // --- QUOTE PACKAGES ---
 export const QUOTE_PACKAGES: string[][] = [
@@ -63,27 +61,27 @@ export interface RankDef {
 }
 
 export const RANKS: RankDef[] = [
-  { name: "Bronze", orientation: 'horizontal', color: 'text-amber-500', lightColor: 'text-amber-700', shadow: 'shadow-amber-600/35', img: "https://wallpapers.com/images/high/one-piece-chopper-syt2h7pt9syt4a58.webp" },
-  { name: "Silver", orientation: 'vertical', color: 'text-slate-300', lightColor: 'text-slate-600', shadow: 'shadow-slate-500/35', img: "https://c4.wallpaperflare.com/wallpaper/929/339/714/anime-yamcha-dragon-ball-z-dragon-ball-hd-wallpaper-preview.jpg" },
-  { name: "Gold", orientation: 'horizontal', color: 'text-yellow-400', lightColor: 'text-amber-600', shadow: 'shadow-amber-500/35', img: "https://wallpapers.com/images/high/brooks-art-one-piece-ofkielx5cem79sor.webp" },
-  { name: "Platinum", orientation: 'horizontal', color: 'text-cyan-300', lightColor: 'text-cyan-700', shadow: 'shadow-cyan-600/35', img: "https://wallpapers.com/images/high/goku-aesthetic-d1qyw825zqcg18w4.webp" },
-  { name: "Crimson", orientation: 'vertical', color: 'text-red-400', lightColor: 'text-red-700', shadow: 'shadow-red-600/35', img: "https://wallpapers.com/images/high/anime-swordsman-roronoa-zoro-pfp-td4smmnk5vkuv9r2.webp" },
-  { name: "Iridescent", orientation: 'vertical', color: 'text-pink-400', lightColor: 'text-pink-700', shadow: 'shadow-pink-500/35', img: rankIridescentImg },
-  { name: "Champion", orientation: 'vertical', color: 'text-sky-400', lightColor: 'text-sky-700', shadow: 'shadow-sky-500/35', img: rankChampionImg },
-  { name: "Grand Champion", orientation: 'horizontal', color: 'text-blue-400', lightColor: 'text-blue-700', shadow: 'shadow-blue-600/35', img: "https://c4.wallpaperflare.com/wallpaper/649/598/466/dragon-ball-dragon-ball-super-vegeta-super-saiyajin-blue-wallpaper-preview.jpg" },
-  { name: "Legend", orientation: 'vertical', color: 'text-purple-400', lightColor: 'text-purple-700', shadow: 'shadow-purple-600/35', img: "https://wallpapers.com/images/high/menacing-look-of-jujutsu-kaisen-phone-cvhrmr4w0irwe3er.webp" },
-  { name: "Master", orientation: 'horizontal', color: 'text-indigo-400', lightColor: 'text-indigo-700', shadow: 'shadow-indigo-600/35', img: "https://c4.wallpaperflare.com/wallpaper/207/731/645/movie-dragon-ball-super-broly-broly-dragon-ball-hd-wallpaper-preview.jpg" },
-  { name: "Grand Master", orientation: 'horizontal', color: 'text-indigo-300', lightColor: 'text-indigo-800', shadow: 'shadow-indigo-500/35', img: "https://c4.wallpaperflare.com/wallpaper/412/970/466/jujutsu-kaisen-anime-anime-screenshot-fushiguro-toji-water-splash-hd-wallpaper-preview.jpg" },
-  { name: "Super Iridescent", orientation: 'horizontal', color: 'text-fuchsia-400', lightColor: 'text-fuchsia-700', shadow: 'shadow-fuchsia-500/35', img: "https://c4.wallpaperflare.com/wallpaper/118/967/730/dragon-ball-dragon-ball-super-son-goku-black-goku-wallpaper-preview.jpg" },
-  { name: "Purple Void", orientation: 'vertical', color: 'text-violet-400', lightColor: 'text-violet-700', shadow: 'shadow-violet-600/35', img: "https://wallpapers.com/images/high/satoru-red-cursed-technique-jujutsu-kaisen-phone-7zm50eeu9tugr9fb.webp" },
-  { name: "God Level", orientation: 'horizontal', color: 'text-sky-300', lightColor: 'text-sky-700', shadow: 'shadow-sky-500/35', img: "https://wallpapers.com/images/high/goku-dragon-ball-super-5wffv5plfg2e07vc.webp" },
-  { name: "Warrior of Liberation", orientation: 'vertical', color: 'text-orange-400', lightColor: 'text-orange-600', shadow: 'shadow-orange-500/35', img: "https://c4.wallpaperflare.com/wallpaper/259/731/611/one-piece-monkey-d-luffy-gear-5th-sun-god-nika-vincentnoon-hd-wallpaper-preview.jpg" },
-  { name: "Ultra Instinct", orientation: 'horizontal', color: 'text-slate-100', lightColor: 'text-slate-900', shadow: 'shadow-slate-500/35', img: "https://wallpapers.com/images/high/goku-dragon-ball-super-jndbndtdmrhwju8i.webp" }
+  { name: "Bronze", orientation: 'horizontal', color: 'text-amber-500', lightColor: 'text-amber-700', shadow: 'shadow-amber-600/35', img: "/assets/aistudio/Bronce_8a27c0e7.webp" },
+  { name: "Silver", orientation: 'vertical', color: 'text-slate-300', lightColor: 'text-slate-600', shadow: 'shadow-slate-500/35', img: "/assets/aistudio/plata_ac1e74e5.jpg" },
+  { name: "Gold", orientation: 'horizontal', color: 'text-yellow-400', lightColor: 'text-amber-600', shadow: 'shadow-amber-500/35', img: "/assets/aistudio/oro_b242e4a2.webp" },
+  { name: "Platinum", orientation: 'horizontal', color: 'text-cyan-300', lightColor: 'text-cyan-700', shadow: 'shadow-cyan-600/35', img: "/assets/aistudio/platino_231acb9c.webp" },
+  { name: "Crimson", orientation: 'vertical', color: 'text-red-400', lightColor: 'text-red-700', shadow: 'shadow-red-600/35', img: "/assets/aistudio/crimson_084ab3de.webp" },
+  { name: "Iridescent", orientation: 'horizontal', color: 'text-pink-400', lightColor: 'text-pink-700', shadow: 'shadow-pink-500/35', img: "/assets/aistudio/gohan_ssj2_9f7efd99.jpg" },
+  { name: "Champion", orientation: 'vertical', color: 'text-sky-400', lightColor: 'text-sky-700', shadow: 'shadow-sky-500/35', img: "/assets/aistudio/goku2_ssj3_5ae29272.jpg" },
+  { name: "Grand Champion", orientation: 'horizontal', color: 'text-blue-400', lightColor: 'text-blue-700', shadow: 'shadow-blue-600/35', img: "/assets/aistudio/grand_campion_960d096a.jpg" },
+  { name: "Legend", orientation: 'vertical', color: 'text-purple-400', lightColor: 'text-purple-700', shadow: 'shadow-purple-600/35', img: "/assets/aistudio/leyenda_ee9fefed.webp" },
+  { name: "Master", orientation: 'horizontal', color: 'text-indigo-400', lightColor: 'text-indigo-700', shadow: 'shadow-indigo-600/35', img: "/assets/aistudio/maestro_2f1d59cf.jpg" },
+  { name: "Grand Master", orientation: 'horizontal', color: 'text-indigo-300', lightColor: 'text-indigo-800', shadow: 'shadow-indigo-500/35', img: "/assets/aistudio/grand_maestro_e8a955ce.jpg" },
+  { name: "Super Iridescent", orientation: 'horizontal', color: 'text-fuchsia-400', lightColor: 'text-fuchsia-700', shadow: 'shadow-fuchsia-500/35', img: "/assets/aistudio/super_iridiscente_41b55bd5.jpg" },
+  { name: "Purple Void", orientation: 'vertical', color: 'text-violet-400', lightColor: 'text-violet-700', shadow: 'shadow-violet-600/35', img: "/assets/aistudio/Purple_void_e67453b6.webp" },
+  { name: "God Level", orientation: 'horizontal', color: 'text-sky-300', lightColor: 'text-sky-700', shadow: 'shadow-sky-500/35', img: "/assets/aistudio/Nivel_dios_d53c3a30.webp" },
+  { name: "Warrior of Liberation", orientation: 'vertical', color: 'text-orange-400', lightColor: 'text-orange-600', shadow: 'shadow-orange-500/35', img: "/assets/aistudio/warrior_of_liberation_f35ff3a5.jpg" },
+  { name: "Ultra Instinct", orientation: 'horizontal', color: 'text-slate-100', lightColor: 'text-slate-900', shadow: 'shadow-slate-500/35', img: "/assets/aistudio/Ultrainstinto_0263d1a0.webp" }
 ];
 
 // --- DEFAULT AUDIO & VISUAL REWARDS ---
-export const SOUND_REWARD_MAIN = "https://www.myinstants.com/media/sounds/lissan-al-gaib.mp3";
-export const SOUND_ERROR = "https://www.myinstants.com/media/sounds/police-beep-app.mp3";
+export const SOUND_REWARD_MAIN = "/assets/aistudio/lissan-al-gaib_f4b97c70.mp3";
+export const SOUND_ERROR = "/assets/aistudio/police-beep-app_e5cadbd1.mp3";
 
 export const RANK_UP_GIFS: string[] = [
   "https://media2.giphy.com/media/v1.Y2lkPTc5MGI3NjExdmFhbHAyZnJyNDgxcmd6ZjNyMDE4ajJzN2R2YWFmd2xnbm9rZnNxZyZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/Iu5oAV0cVffQk/giphy.gif",
@@ -130,6 +128,8 @@ export const RANK_UP_GIFS: string[] = [
   "/assets/aistudio/gohan_grito_2f2eb500.mp4",
   "/assets/aistudio/gohan_grito_2f2eb500.mp4",
   "/assets/aistudio/gohan_grito_2f2eb500.mp4",
+  "/assets/aistudio/gohan_grito_2f2eb500.mp4",
+  "/assets/aistudio/gohan_grito_2f2eb500.mp4",
   "https://media3.giphy.com/media/v1.Y2lkPTc5MGI3NjExbzM2anBrcHhyaWNzMWVmZG56dWtwczM5dGl2ZHcwa3plaHJidzFnNCZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/421X0KMsZcy2XQZ6kC/giphy.gif",
   "https://media3.giphy.com/media/v1.Y2lkPTc5MGI3NjExMzU2Z3dxOXFmZ3JpenkzZXRrY2V0NXh2ZnptamgxZms3dGIycXR1NCZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/w1HvP1UoXDsdQUxEpj/giphy.gif",
   "https://media1.giphy.com/media/v1.Y2lkPTc5MGI3NjExcXFxZWh6bXFvdjRlbjdibWZvbDR4anN2eG02ZmEycnVjZHl6c2dkZyZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/MNzgfUdRYh2PtCtx3i/giphy.gif",
@@ -148,12 +148,12 @@ export const RANK_UP_GIFS: string[] = [
 ];
 
 export const RANK_UP_SOUNDS: string[] = [
-  "https://www.myinstants.com/media/sounds/dbz-sajayin-1_Mfyfta8.mp3",
-  "https://www.myinstants.com/media/sounds/dbz-sajayin-2_uKnIMK6.mp3",
-  "https://www.myinstants.com/media/sounds/dbz-sajayin-3_IvAYaJx.mp3",
-  "https://www.myinstants.com/media/sounds/dbz-sajayin-4_x2AwN3X.mp3",
-  "https://www.myinstants.com/media/sounds/dbz-sajayin-5_cqgEgw6.mp3",
-  "https://www.myinstants.com/media/sounds/dbz-sajayin-6_3FNSZjh.mp3"
+  "/assets/aistudio/dbz-sajayin-1_Mfyfta8_db7d7df2.mp3",
+  "/assets/aistudio/dbz-sajayin-2_uKnIMK6_da0ab4f1.mp3",
+  "/assets/aistudio/dbz-sajayin-3_IvAYaJx_918aee8e.mp3",
+  "/assets/aistudio/dbz-sajayin-4_x2AwN3X_78479f6a.mp3",
+  "/assets/aistudio/dbz-sajayin-5_cqgEgw6_3ae19f9d.mp3",
+  "/assets/aistudio/dbz-sajayin-6_3FNSZjh_b2dbc4ca.mp3"
 ];
 
 export const RANK_UP_SPECIAL_GIFS: ReadonlySet<string> = new Set([
@@ -168,10 +168,10 @@ export const RANK_UP_SPECIAL_GIFS: ReadonlySet<string> = new Set([
 ]);
 
 export const RANK_UP_SPECIAL_SOUNDS: string[] = [
-  "https://www.myinstants.com/media/sounds/dbz-sajayin-9.mp3",
-  "https://www.myinstants.com/media/sounds/dbz-sajayin-10.mp3",
-  "https://www.myinstants.com/media/sounds/dbz-sajayin-11.mp3",
-  "https://www.myinstants.com/media/sounds/dbz-sajayin-12.mp3"
+  "/assets/aistudio/dbz-sajayin-9_76c31e3f.mp3",
+  "/assets/aistudio/dbz-sajayin-10_cf6dc2aa.mp3",
+  "/assets/aistudio/dbz-sajayin-11_8082cf2a.mp3",
+  "/assets/aistudio/dbz-sajayin-12_09b1e450.mp3"
 ];
 
 export const RANK_UP_SAJAYIN8_GIFS: ReadonlySet<string> = new Set([
@@ -181,7 +181,7 @@ export const RANK_UP_SAJAYIN8_GIFS: ReadonlySet<string> = new Set([
   "https://media1.giphy.com/media/v1.Y2lkPTc5MGI3NjExbmcxOWhnNHhiOGF1dGR6OXB2MjB1dWp4NDJkM20yZWozaXAzbXU0NCZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/cG9ZsB2efsb7KH9sdv/giphy.gif"
 ]);
 
-export const SOUND_RANK_UP_SAJAYIN8 = "https://www.myinstants.com/media/sounds/dbz-sajayin-8.mp3";
+export const SOUND_RANK_UP_SAJAYIN8 = "/assets/aistudio/dbz-sajayin-8_1532d1e2.mp3";
 
 export const RANK_UP_GOHAN_GRITO_VIDEO = "/assets/aistudio/gohan_grito_2f2eb500.mp4";
 
@@ -226,7 +226,7 @@ export const RANK_UP_SAJAYIN7_GIFS: ReadonlySet<string> = new Set([
   "https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExcnM5djQzb3Q0NG53MG83c3N6Zzhma3poMWxmYWM2bzExZnFtZWk0aSZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/iZpxtdURKd5LO/giphy.gif"
 ]);
 
-export const SOUND_RANK_UP_SAJAYIN7 = "https://www.myinstants.com/media/sounds/dbz-sajayin-7.mp3";
+export const SOUND_RANK_UP_SAJAYIN7 = "/assets/aistudio/dbz-sajayin-7_2de4d496.mp3";
 
 export const RANK_UP_X3_KAMEHA_GIFS: ReadonlySet<string> = new Set([
   "https://media1.giphy.com/media/v1.Y2lkPTc5MGI3NjExdGJ0OHNzbnM0ampkdTduNTQyemJuazA2eGw1Z2RrdzdweWN4M3V5cyZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/KNaHmmrUBUWME/giphy.gif",
@@ -260,7 +260,7 @@ export const RANK_UP_VEGETA_TRANS_GIFS: ReadonlySet<string> = new Set([
   "https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExOHRjZnhzbjBoa3JtMjJjam9yYW94c3N3Njl4b29odHd5NHZsNGhlbCZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/kn8JiOi66qJgs/giphy.gif"
 ]);
 
-export const SOUND_RANK_UP_VEGETA_TRANS = "/assets/aistudio/vegeta_trans_1e3593b4.MP3";
+export const SOUND_RANK_UP_VEGETA_TRANS = "/assets/aistudio/vegeta_2_f0dc2c19.MP3";
 
 export const INITIAL_REWARD_SOUNDS: string[] = [
 "https\://www\.myinstants.com/media/sounds/minigame-sound-1.mp3",
