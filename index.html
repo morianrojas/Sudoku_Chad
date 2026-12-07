@@ -156,6 +156,13 @@
         animation: chad-reward-backdrop-in 0.12s ease-out both;
         will-change: opacity;
       }
+      @keyframes chad-delayed-fade-in {
+        from { opacity: 0; }
+        to { opacity: 1; }
+      }
+      .anim-delayed-spinner {
+        animation: chad-delayed-fade-in 0.2s ease-out 0.18s both;
+      }
 
       /* === RANK-UP (NEW RANK) CHOREOGRAPHY === */
       @keyframes chad-rank-shockwave {
@@ -172,10 +179,10 @@
         100% { opacity: 0; transform: translate3d(0, -112vh, 0) scaleY(0.5); }
       }
       @keyframes chad-rank-text-slam {
-        0% { opacity: 0.2; transform: scale(2.1) translateY(-18px); filter: blur(4px) brightness(1.6); }
-        42% { opacity: 1; transform: scale(0.93) translateY(3px); filter: blur(0) brightness(1.2); }
+        0% { opacity: 0.2; transform: scale(2.1) translateY(-18px); }
+        42% { opacity: 1; transform: scale(0.93) translateY(3px); }
         68% { transform: scale(1.05) translateY(-2px); }
-        100% { opacity: 1; transform: scale(1) translateY(0); filter: blur(0) brightness(1); }
+        100% { opacity: 1; transform: scale(1) translateY(0); }
       }
       @keyframes chad-rank-float-aura {
         0%, 100% { transform: translateY(0) scale(1); filter: drop-shadow(0 0 18px rgba(245,158,11,0.8)); }
@@ -380,17 +387,14 @@
         0% {
           opacity: 0;
           transform: translateY(-18px) scale(1.12);
-          filter: blur(3px);
         }
         55% {
           opacity: 1;
           transform: translateY(3px) scale(0.98);
-          filter: blur(0);
         }
         100% {
           opacity: 1;
           transform: translateY(0) scale(1);
-          filter: blur(0);
         }
       }
       .anim-penalty-shake {
@@ -610,12 +614,10 @@
         0% {
           opacity: 0;
           transform: translateY(12px) scale(0.95);
-          filter: blur(3px);
         }
         100% {
           opacity: 1;
           transform: translateY(0) scale(1);
-          filter: blur(0);
         }
       }
       .anim-surrender-beam {
@@ -647,6 +649,139 @@
       .anim-surrender-quote {
         animation: chad-surrender-quote-in 0.58s cubic-bezier(0.16, 1, 0.3, 1) both;
         will-change: transform, opacity;
+      }
+
+      /* === EXCLUSIVE GENKIDAMA (PENULTIMATE RANK SPIRIT BOMB) CHOREOGRAPHY === */
+      @keyframes chad-genkidama-core-pulse {
+        0%, 100% {
+          opacity: 0.72;
+          transform: scale(0.92);
+        }
+        50% {
+          opacity: 1;
+          transform: scale(1.1);
+        }
+      }
+      @keyframes chad-genkidama-beam-pulse {
+        0%, 100% {
+          opacity: 0.35;
+          transform: scaleX(0.9);
+        }
+        50% {
+          opacity: 0.78;
+          transform: scaleX(1.12);
+        }
+      }
+      @keyframes chad-genkidama-ring-expand {
+        0% {
+          opacity: 0;
+          transform: scale(0.28);
+        }
+        3% {
+          opacity: 0.92;
+          transform: scale(0.55);
+        }
+        12% {
+          opacity: 0.68;
+          transform: scale(1.45);
+        }
+        24% {
+          opacity: 0.36;
+          transform: scale(2.25);
+        }
+        40%, 100% {
+          opacity: 0;
+          transform: scale(2.85);
+        }
+      }
+      @keyframes chad-genkidama-orb-gather {
+        0% {
+          opacity: 0;
+          transform: translate3d(0, 0, 0) scale(0.45);
+        }
+        18% {
+          opacity: 0.98;
+          transform: translate3d(calc(var(--gk-tx, 0px) * 0.18), calc(var(--gk-ty, 0px) * 0.18), 0) scale(1.15);
+        }
+        78% {
+          opacity: 0.88;
+          transform: translate3d(calc(var(--gk-tx, 0px) * 0.85), calc(var(--gk-ty, 0px) * 0.85), 0) scale(0.9);
+        }
+        100% {
+          opacity: 0;
+          transform: translate3d(var(--gk-tx, 0px), var(--gk-ty, 0px), 0) scale(0.25);
+        }
+      }
+      @keyframes chad-genkidama-spark-rise {
+        0% {
+          opacity: 0;
+          transform: translate3d(0, 0, 0) scaleY(0.55);
+        }
+        12% {
+          opacity: 1;
+        }
+        35% {
+          opacity: 0.95;
+          transform: translate3d(var(--gk-drift, 14px), -34vh, 0) scaleY(1.22);
+        }
+        70% {
+          opacity: 0.85;
+          transform: translate3d(calc(var(--gk-drift, 14px) * -0.8), -72vh, 0) scaleY(1);
+        }
+        100% {
+          opacity: 0;
+          transform: translate3d(calc(var(--gk-drift, 14px) * 0.5), -114vh, 0) scaleY(0.45);
+        }
+      }
+      @keyframes chad-genkidama-text-aura {
+        0%, 100% {
+          transform: translateY(0) scale(1);
+          filter: drop-shadow(0 0 18px rgba(56, 189, 248, 0.82));
+        }
+        50% {
+          transform: translateY(-6px) scale(1.03);
+          filter: drop-shadow(0 0 32px rgba(96, 165, 250, 0.95));
+        }
+      }
+      @keyframes chad-genkidama-frame-pulse {
+        0%, 100% {
+          box-shadow: 0 0 36px rgba(56, 189, 248, 0.62), 0 0 76px rgba(37, 99, 235, 0.45), 0 0 18px rgba(186, 230, 253, 0.45);
+        }
+        50% {
+          box-shadow: 0 0 58px rgba(34, 211, 238, 0.9), 0 0 110px rgba(59, 130, 246, 0.65), 0 0 28px rgba(224, 242, 254, 0.68);
+        }
+      }
+      .anim-genkidama-core {
+        animation: chad-genkidama-core-pulse 2.6s ease-in-out infinite;
+        will-change: transform, opacity;
+      }
+      .anim-genkidama-beam {
+        animation: chad-genkidama-beam-pulse 2.8s ease-in-out infinite;
+        will-change: transform, opacity;
+      }
+      .anim-genkidama-ring-a {
+        animation: chad-genkidama-ring-expand 4.4s linear 3 both;
+        will-change: transform, opacity;
+      }
+      .anim-genkidama-orb {
+        animation-name: chad-genkidama-orb-gather;
+        animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+        animation-iteration-count: infinite;
+        animation-fill-mode: both;
+        will-change: transform, opacity;
+      }
+      .anim-genkidama-spark {
+        animation-name: chad-genkidama-spark-rise;
+        animation-timing-function: linear;
+        animation-iteration-count: infinite;
+        animation-fill-mode: both;
+        will-change: transform, opacity;
+      }
+      .anim-genkidama-text-idle {
+        animation: chad-genkidama-text-aura 2.2s ease-in-out infinite;
+      }
+      .anim-genkidama-frame {
+        animation: chad-genkidama-frame-pulse 1.95s ease-in-out infinite;
       }
 
       /* === 6 NORMAL REWARD PRESETS (TEXT + GIF + PARTICLES) === */
@@ -733,8 +868,8 @@
 
       /* 5. Anvil Stamp (Stamp Drop + Heartbeat Tilt + Recoil Tada) */
       @keyframes chad-text-anvil-stamp {
-        0% { opacity: 0.25; transform: scale(2.1) rotate(-12deg); filter: blur(3px); }
-        55% { opacity: 1; transform: scale(0.93) rotate(3deg); filter: blur(0); }
+        0% { opacity: 0.25; transform: scale(2.1) rotate(-12deg); }
+        55% { opacity: 1; transform: scale(0.93) rotate(3deg); }
         100% { opacity: 1; transform: scale(1) rotate(-1.5deg); }
       }
       @keyframes chad-idle-pulse-tilt {
@@ -754,8 +889,8 @@
 
       /* 6. Valhalla Mist (Vapor Rise + Pendulum Swing + Slow Levitate) */
       @keyframes chad-text-valhalla-rise {
-        0% { opacity: 0.25; transform: translateY(22px) scale(0.95); filter: blur(4px); }
-        100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+        0% { opacity: 0.25; transform: translateY(22px) scale(0.95); }
+        100% { opacity: 1; transform: translateY(0) scale(1); }
       }
       @keyframes chad-gif-pendulum {
         0% { opacity: 0.25; transform: translateY(18px) rotate(-9deg) scale(0.92); }
@@ -1061,7 +1196,14 @@
         .anim-surrender-spark,
         .anim-surrender-video-entry,
         .anim-surrender-frame,
-        .anim-surrender-quote {
+        .anim-surrender-quote,
+        .anim-genkidama-core,
+        .anim-genkidama-beam,
+        .anim-genkidama-ring-a,
+        .anim-genkidama-orb,
+        .anim-genkidama-spark,
+        .anim-genkidama-text-idle,
+        .anim-genkidama-frame {
           animation: none !important;
         }
       }

@@ -44,6 +44,7 @@ import {
   ERROR_PENALTY_QUOTES,
   SURRENDER_PENALTY_VIDEO,
   SURRENDER_PENALTY_QUOTE,
+  SOUND_URL_MIGRATIONS,
   INITIAL_REWARD_SOUNDS,
   INITIAL_REWARD_GIFS,
   MAX_MISTAKES_FOR_MAX_RANK,
@@ -98,7 +99,17 @@ import {
   Power,
 } from 'lucide-react';
 
-const GIF_BUFFER_SIZE = 4;
+const GIF_BUFFER_SIZE = 6;
+const isVideoUrl = (url: string): boolean => /\.(mp4|webm|ogg)(\?.*)?$/i.test(url);
+
+const shuffleArray = <T,>(items: readonly T[]): T[] => {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+};
 
 const getBlockIndex = (row: number, col: number): number => {
   return Math.floor(row / 3) * 3 + Math.floor(col / 3);
@@ -219,17 +230,36 @@ const detectCompletedUnits = (
   };
 };
 
+let sharedAudioCtx: AudioContext | null = null;
+
+const getSharedAudioContext = (): AudioContext | null => {
+  if (typeof window === 'undefined') return null;
+  if (sharedAudioCtx && sharedAudioCtx.state !== 'closed') {
+    return sharedAudioCtx;
+  }
+  const AudioCtx =
+    window.AudioContext ||
+    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!AudioCtx) return null;
+  try {
+    sharedAudioCtx = new AudioCtx();
+  } catch {
+    sharedAudioCtx = null;
+  }
+  return sharedAudioCtx;
+};
+
 const playUnitClearChime = (
   unitCount: number,
   isBoardComplete: boolean,
   volumePercent: number
 ) => {
   try {
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
+    const ctx = getSharedAudioContext();
+    if (!ctx) return;
+    if (ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
     const masterGain = ctx.createGain();
     const vol = Math.max(0.03, Math.min(0.32, (volumePercent / 100) * 0.28));
     masterGain.gain.setValueAtTime(vol, ctx.currentTime);
@@ -255,10 +285,6 @@ const playUnitClearChime = (
       osc.start(now + idx * 0.095);
       osc.stop(now + idx * 0.095 + 0.5);
     });
-
-    window.setTimeout(() => {
-      ctx.close().catch(() => {});
-    }, 1250);
   } catch {
     // Web Audio unavailable
   }
@@ -280,14 +306,26 @@ const DEFAULT_SETTINGS: AppSettings = {
 const mergeSavedRewardUrls = (
   savedList: string[] | undefined,
   savedKnownDefaults: string[] | undefined,
-  currentDefaults: string[]
+  currentDefaults: string[],
+  migrations?: Record<string, string>
 ): string[] => {
   if (!Array.isArray(savedList)) return [...currentDefaults];
-  if (!Array.isArray(savedKnownDefaults)) return [...savedList];
-  const knownSet = new Set(savedKnownDefaults);
-  const savedSet = new Set(savedList);
-  const newlyAddedDefaults = currentDefaults.filter((u) => !knownSet.has(u) && !savedSet.has(u));
-  return newlyAddedDefaults.length > 0 ? [...savedList, ...newlyAddedDefaults] : [...savedList];
+  const migrate = (url: string): string => (migrations && migrations[url]) || url;
+  const migratedList: string[] = [];
+  const migratedSeen = new Set<string>();
+  for (const rawUrl of savedList) {
+    const url = migrate(rawUrl);
+    if (!migratedSeen.has(url)) {
+      migratedSeen.add(url);
+      migratedList.push(url);
+    }
+  }
+  if (!Array.isArray(savedKnownDefaults)) return migratedList;
+  const knownSet = new Set(savedKnownDefaults.map(migrate));
+  const newlyAddedDefaults = currentDefaults.filter(
+    (u) => !knownSet.has(u) && !migratedSeen.has(u)
+  );
+  return newlyAddedDefaults.length > 0 ? [...migratedList, ...newlyAddedDefaults] : migratedList;
 };
 
 const App: React.FC = () => {
@@ -351,7 +389,8 @@ const App: React.FC = () => {
     mergeSavedRewardUrls(
       initialSavedProfile?.soundList,
       initialSavedProfile?.knownDefaultSounds,
-      INITIAL_REWARD_SOUNDS
+      INITIAL_REWARD_SOUNDS,
+      SOUND_URL_MIGRATIONS
     )
   );
   const [disabledGifs, setDisabledGifs] = useState<Set<string>>(
@@ -363,7 +402,9 @@ const App: React.FC = () => {
   const [disabledSounds, setDisabledSounds] = useState<Set<string>>(
     () =>
       new Set(
-        Array.isArray(initialSavedProfile?.disabledSounds) ? initialSavedProfile.disabledSounds : []
+        Array.isArray(initialSavedProfile?.disabledSounds)
+          ? initialSavedProfile.disabledSounds.map((u) => SOUND_URL_MIGRATIONS[u] || u)
+          : []
       )
   );
   const [findUrlInput, setFindUrlInput] = useState('');
@@ -379,15 +420,16 @@ const App: React.FC = () => {
     [soundList, disabledSounds]
   );
 
-  // Rank Up Playlists State (shuffle bags synced with gameData.ts)
-  const [rankUpGifs, setRankUpGifs] = useState<string[]>(() => [...RANK_UP_GIFS]);
-  const [rankUpSounds, setRankUpSounds] = useState<string[]>(() => [...RANK_UP_SOUNDS]);
-  const [rankUpSpecialSounds, setRankUpSpecialSounds] = useState<string[]>(() => [
-    ...RANK_UP_SPECIAL_SOUNDS,
-  ]);
+  // Rank Up Playlists State (pre-shuffled bags so next upcoming items can be preloaded accurately)
+  const [rankUpGifs, setRankUpGifs] = useState<string[]>(() => shuffleArray(RANK_UP_GIFS));
+  const [rankUpSounds, setRankUpSounds] = useState<string[]>(() => shuffleArray(RANK_UP_SOUNDS));
+  const [rankUpSpecialSounds, setRankUpSpecialSounds] = useState<string[]>(() =>
+    shuffleArray(RANK_UP_SPECIAL_SOUNDS)
+  );
 
   // Reward Visuals - Buffer Strategy
   const [showRewardScreen, setShowRewardScreen] = useState(false);
+  const [isRewardMediaReady, setIsRewardMediaReady] = useState(false);
   const [showVictoryModal, setShowVictoryModal] = useState(false);
   const [isVictoryQueued, setIsVictoryQueued] = useState(false);
   const [completionTime, setCompletionTime] = useState(() =>
@@ -395,6 +437,8 @@ const App: React.FC = () => {
   );
   const [rankImgFailed, setRankImgFailed] = useState(false);
   const [currentGif, setCurrentGif] = useState<string>('');
+  const currentGifRef = useRef<string>('');
+  currentGifRef.current = currentGif;
   const [lastPlayedGif, setLastPlayedGif] = useState<string>(() =>
     typeof initialSavedProfile?.lastPlayedGif === 'string' ? initialSavedProfile.lastPlayedGif : ''
   );
@@ -413,6 +457,7 @@ const App: React.FC = () => {
     isErrorPenalty?: boolean;
     isSurrenderPenalty?: boolean;
     surrenderReason?: 'new-game' | 'undo';
+    isGenkidama?: boolean;
     customDurationMs?: number;
   } | null>(null);
 
@@ -445,15 +490,22 @@ const App: React.FC = () => {
   const [previewGifUrl, setPreviewGifUrl] = useState<string | null>(null);
   const previewAudioRef = useRef<HTMLAudioElement | null>(null);
 
-  // Audio State (Shuffle Bag)
+  // Audio State (Pre-shuffled Shuffle Bag + Web Audio / Element Cache)
   const [rewardPlaylist, setRewardPlaylist] = useState<string[]>(() =>
-    soundList.filter((u) => !disabledSounds.has(u))
+    shuffleArray(soundList.filter((u) => !disabledSounds.has(u)))
   );
   const activeAudioRefs = useRef<HTMLAudioElement[]>([]);
+  const activeAudioNodesRef = useRef<AudioBufferSourceNode[]>([]);
+  const audioBufferCacheRef = useRef<Map<string, AudioBuffer>>(new Map());
+  const audioElementCacheRef = useRef<Map<string, HTMLAudioElement>>(new Map());
+  const audioPreloadStateRef = useRef<Map<string, 'loading' | 'ready'>>(new Map());
 
   // Preload & Timer Refs
   const [unitClearAnim, setUnitClearAnim] = useState<UnitClearAnimation | null>(null);
-  const preloadedUrlsRef = useRef<Set<string>>(new Set());
+  const mediaCacheRef = useRef<Map<string, HTMLImageElement | HTMLVideoElement>>(new Map());
+  const videoBlobCacheRef = useRef<Map<string, string>>(new Map());
+  const videoBlobPendingRef = useRef<Set<string>>(new Set());
+  const loadedUrlsRef = useRef<Set<string>>(new Set());
   const elapsedSecondsRef = useRef<number>(
     initialSavedSession ? initialSavedSession.elapsedSeconds : 0
   );
@@ -558,10 +610,24 @@ const App: React.FC = () => {
         audio.currentTime = 0;
       });
       activeAudioRefs.current = [];
+      activeAudioNodesRef.current.forEach((node) => {
+        try {
+          node.stop();
+          node.disconnect();
+        } catch {
+          // Node already stopped
+        }
+      });
+      activeAudioNodesRef.current = [];
       if (previewAudioRef.current) {
         previewAudioRef.current.pause();
         previewAudioRef.current = null;
       }
+      videoBlobCacheRef.current.forEach((blobUrl) => {
+        URL.revokeObjectURL(blobUrl);
+      });
+      videoBlobCacheRef.current.clear();
+      videoBlobPendingRef.current.clear();
     };
   }, []);
 
@@ -631,24 +697,106 @@ const App: React.FC = () => {
     }
   }, [gifBuffer, activeGifList.length, pickRandomGif, settings.enableVisualRewards]);
 
-  // Deduplicated JS Image / Video preloader (replaces duplicate hidden DOM elements)
+  // Deduplicated & retained JS Image / Video preloader (matches RewardOverlay referrerPolicy for cache hits)
   const preloadImageUrl = useCallback((url: string) => {
-    if (!url || preloadedUrlsRef.current.has(url)) return;
-    preloadedUrlsRef.current.add(url);
-    if (/\.(mp4|webm|ogg)(\?.*)?$/i.test(url)) {
-      const video = document.createElement('video');
-      video.preload = 'auto';
-      video.src = url;
+    if (!url) return;
+
+    if (isVideoUrl(url)) {
+      if (videoBlobCacheRef.current.has(url) || videoBlobPendingRef.current.has(url)) {
+        return;
+      }
+      videoBlobPendingRef.current.add(url);
+
+      const fallbackVideoElement = () => {
+        if (mediaCacheRef.current.has(url)) return;
+        const video = document.createElement('video');
+        video.preload = 'auto';
+        video.muted = true;
+        video.playsInline = true;
+        const markVideoReady = () => {
+          loadedUrlsRef.current.add(url);
+        };
+        video.addEventListener('loadeddata', markVideoReady, { once: true });
+        video.addEventListener('canplaythrough', markVideoReady, { once: true });
+        video.addEventListener(
+          'error',
+          () => {
+            mediaCacheRef.current.delete(url);
+          },
+          { once: true }
+        );
+        video.src = url;
+        video.load();
+        mediaCacheRef.current.set(url, video);
+      };
+
+      fetch(url)
+        .then((res) => {
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return res.blob();
+        })
+        .then((blob) => {
+          const blobUrl = URL.createObjectURL(blob);
+          videoBlobCacheRef.current.set(url, blobUrl);
+          videoBlobPendingRef.current.delete(url);
+          loadedUrlsRef.current.add(url);
+
+          const probe = document.createElement('video');
+          probe.preload = 'auto';
+          probe.muted = true;
+          probe.playsInline = true;
+          probe.src = blobUrl;
+          probe.load();
+          mediaCacheRef.current.set(url, probe);
+        })
+        .catch(() => {
+          videoBlobPendingRef.current.delete(url);
+          fallbackVideoElement();
+        });
       return;
     }
+
+    if (mediaCacheRef.current.has(url)) return;
+
+    // Keep cache bounded so active reward buffers stay pinned in memory without leaking
+    if (mediaCacheRef.current.size >= 40) {
+      const oldestKey = mediaCacheRef.current.keys().next().value;
+      if (oldestKey) {
+        mediaCacheRef.current.delete(oldestKey);
+      }
+    }
+
     const img = new Image();
+    img.referrerPolicy = 'no-referrer';
     img.decoding = 'async';
+    img.onload = () => {
+      loadedUrlsRef.current.add(url);
+      if (typeof img.decode === 'function') {
+        img.decode().catch(() => {});
+      }
+    };
+    img.onerror = () => {
+      mediaCacheRef.current.delete(url);
+    };
     img.src = url;
+    mediaCacheRef.current.set(url, img);
   }, []);
 
+  const isMediaImmediatelyReady = useCallback(
+    (url: string): boolean => !url || (!isVideoUrl(url) && loadedUrlsRef.current.has(url)),
+    []
+  );
+
+  // Priority 1: Immediately preload upcoming normal GIFs + immediate next rank-up GIF
   useEffect(() => {
     if (inMenu || !settings.enableVisualRewards) return;
-    gifBuffer.forEach(preloadImageUrl);
+    gifBuffer.slice(0, 3).forEach(preloadImageUrl);
+    if (gifBuffer.length > 3) {
+      const timer = window.setTimeout(() => {
+        gifBuffer.slice(3).forEach(preloadImageUrl);
+      }, 450);
+      return () => window.clearTimeout(timer);
+    }
   }, [inMenu, settings.enableVisualRewards, gifBuffer, preloadImageUrl]);
 
   // Only preload current + next 2 upcoming rank images (capped by difficulty max rank)
@@ -664,38 +812,224 @@ const App: React.FC = () => {
     }
   }, [inMenu, currentRankIdx, maxRankForCurrentDifficulty, preloadImageUrl]);
 
-  // Preload a couple of rank-up GIFs and the special reward videos when visual rewards are active
+  // Priority 2: Preload next shuffled rank-up GIFs immediately, and stagger heavy special videos/Genkidama so they don't choke first GIFs
   useEffect(() => {
     if (inMenu || !settings.enableVisualRewards) return;
-    rankUpGifs.slice(0, 3).forEach(preloadImageUrl);
-    GENKIDAMA_RANK_UP_GIFS.forEach(preloadImageUrl);
-    preloadImageUrl(PERFECT_COMPLETION_VIDEO);
-    preloadImageUrl(IMPERFECT_COMPLETION_VIDEO);
+    rankUpGifs.slice(0, 2).forEach(preloadImageUrl);
     preloadImageUrl(ERROR_PENALTY_VIDEO);
-    preloadImageUrl(SURRENDER_PENALTY_VIDEO);
+
+    const staggerTimer = window.setTimeout(() => {
+      rankUpGifs.slice(2, 4).forEach(preloadImageUrl);
+      preloadImageUrl(RANK_UP_GOHAN_GRITO_VIDEO);
+      GENKIDAMA_RANK_UP_GIFS.forEach(preloadImageUrl);
+      preloadImageUrl(SURRENDER_PENALTY_VIDEO);
+      preloadImageUrl(IMPERFECT_COMPLETION_VIDEO);
+      preloadImageUrl(PERFECT_COMPLETION_VIDEO);
+    }, 800);
+
+    return () => window.clearTimeout(staggerTimer);
   }, [inMenu, settings.enableVisualRewards, rankUpGifs, preloadImageUrl]);
 
-  // --- AUDIO HELPERS ---
-  const playSound = useCallback((url: string, volumePercent: number) => {
-    try {
-      const audio = new Audio(url);
-      audio.volume = Math.max(0, Math.min(1, volumePercent / 100));
-      activeAudioRefs.current.push(audio);
+  // --- AUDIO PRELOADER & ZERO-LATENCY HELPERS ---
+  const isAudioPreloaded = useCallback(
+    (url: string) =>
+      audioBufferCacheRef.current.has(url) || audioPreloadStateRef.current.get(url) === 'ready',
+    []
+  );
 
-      const cleanup = () => {
-        activeAudioRefs.current = activeAudioRefs.current.filter((a) => a !== audio);
-      };
-      audio.onended = cleanup;
-      audio.onerror = cleanup;
-
-      audio.play().catch((err) => {
-        cleanup();
-        console.warn('Audio play blocked or failed', err);
-      });
-    } catch (e) {
-      console.warn('Error initializing audio', e);
+  const preloadAudioUrl = useCallback((url: string) => {
+    if (!url) return;
+    const existingState = audioPreloadStateRef.current.get(url);
+    if (
+      existingState === 'loading' ||
+      existingState === 'ready' ||
+      audioBufferCacheRef.current.has(url)
+    ) {
+      return;
     }
+
+    audioPreloadStateRef.current.set(url, 'loading');
+
+    const fallbackPreloadElement = () => {
+      if (audioElementCacheRef.current.has(url)) {
+        audioPreloadStateRef.current.set(url, 'ready');
+        return;
+      }
+      if (audioElementCacheRef.current.size >= 24) {
+        const oldestKey = audioElementCacheRef.current.keys().next().value;
+        if (oldestKey) {
+          audioElementCacheRef.current.delete(oldestKey);
+          if (!audioBufferCacheRef.current.has(oldestKey)) {
+            audioPreloadStateRef.current.delete(oldestKey);
+          }
+        }
+      }
+      const audio = new Audio();
+      audio.preload = 'auto';
+      const markReady = () => {
+        audioPreloadStateRef.current.set(url, 'ready');
+      };
+      audio.addEventListener('canplaythrough', markReady, { once: true });
+      audio.addEventListener('loadeddata', markReady, { once: true });
+      audio.addEventListener(
+        'error',
+        () => {
+          audioElementCacheRef.current.delete(url);
+          audioPreloadStateRef.current.delete(url);
+        },
+        { once: true }
+      );
+      audio.src = url;
+      audio.load();
+      audioElementCacheRef.current.set(url, audio);
+    };
+
+    const ctx = getSharedAudioContext();
+    if (!ctx) {
+      fallbackPreloadElement();
+      return;
+    }
+
+    fetch(url, { mode: 'cors' })
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.arrayBuffer();
+      })
+      .then((arrayBuffer) => ctx.decodeAudioData(arrayBuffer))
+      .then((decodedBuffer) => {
+        if (audioBufferCacheRef.current.size >= 64) {
+          const oldestKey = audioBufferCacheRef.current.keys().next().value;
+          if (oldestKey) {
+            audioBufferCacheRef.current.delete(oldestKey);
+            audioPreloadStateRef.current.delete(oldestKey);
+          }
+        }
+        audioBufferCacheRef.current.set(url, decodedBuffer);
+        audioPreloadStateRef.current.set(url, 'ready');
+      })
+      .catch(() => {
+        // External cross-origin audio without CORS headers falls back to retained HTMLAudioElement preload
+        fallbackPreloadElement();
+      });
   }, []);
+
+  // Preload critical error sound as soon as a board is active
+  useEffect(() => {
+    if (inMenu) return;
+    preloadAudioUrl(SOUND_ERROR);
+  }, [inMenu, preloadAudioUrl]);
+
+  // Priority audio preloading: main reward + upcoming reward playlist + upcoming rank-up sounds
+  useEffect(() => {
+    if (inMenu || !settings.enableRewardSounds) return;
+    preloadAudioUrl(SOUND_REWARD_MAIN);
+    rewardPlaylist.slice(0, 6).forEach(preloadAudioUrl);
+    rankUpSounds.slice(0, 2).forEach(preloadAudioUrl);
+    rankUpSpecialSounds.slice(0, 2).forEach(preloadAudioUrl);
+
+    const staggerAudioTimer = window.setTimeout(() => {
+      rewardPlaylist.slice(6, 12).forEach(preloadAudioUrl);
+      preloadAudioUrl(SOUND_GENKIDAMA_RANK_UP);
+      preloadAudioUrl(SOUND_RANK_UP_SAJAYIN7);
+      preloadAudioUrl(SOUND_RANK_UP_SAJAYIN8);
+      preloadAudioUrl(SOUND_RANK_UP_VEGETA_TRANS);
+      preloadAudioUrl(SOUND_RANK_UP_X3_KAMEHA);
+      preloadAudioUrl(SOUND_RANK_UP_GOHAN_CELL);
+    }, 500);
+
+    return () => window.clearTimeout(staggerAudioTimer);
+  }, [
+    inMenu,
+    settings.enableRewardSounds,
+    rewardPlaylist,
+    rankUpSounds,
+    rankUpSpecialSounds,
+    preloadAudioUrl,
+  ]);
+
+  const playSound = useCallback(
+    (url: string, volumePercent: number) => {
+      if (!url) return;
+      const vol = Math.max(0, Math.min(1, volumePercent / 100));
+
+      try {
+        const cachedBuffer = audioBufferCacheRef.current.get(url);
+        const ctx = cachedBuffer ? getSharedAudioContext() : null;
+
+        if (cachedBuffer && ctx) {
+          // Refresh LRU position so frequently used SFX (error, main reward) remain decoded
+          audioBufferCacheRef.current.delete(url);
+          audioBufferCacheRef.current.set(url, cachedBuffer);
+
+          if (ctx.state === 'suspended') {
+            ctx.resume().catch(() => {});
+          }
+
+          const source = ctx.createBufferSource();
+          const gainNode = ctx.createGain();
+          source.buffer = cachedBuffer;
+          gainNode.gain.setValueAtTime(vol, ctx.currentTime);
+          source.connect(gainNode);
+          gainNode.connect(ctx.destination);
+
+          activeAudioNodesRef.current.push(source);
+          source.onended = () => {
+            activeAudioNodesRef.current = activeAudioNodesRef.current.filter((n) => n !== source);
+            try {
+              source.disconnect();
+              gainNode.disconnect();
+            } catch {
+              // Already disconnected
+            }
+          };
+
+          source.start(0);
+          return;
+        }
+
+        const cachedEl = audioElementCacheRef.current.get(url);
+        if (cachedEl && (cachedEl.paused || cachedEl.ended)) {
+          cachedEl.currentTime = 0;
+          cachedEl.volume = vol;
+          activeAudioRefs.current.push(cachedEl);
+
+          const cleanup = () => {
+            activeAudioRefs.current = activeAudioRefs.current.filter((a) => a !== cachedEl);
+            cachedEl.onended = null;
+            cachedEl.onerror = null;
+          };
+          cachedEl.onended = cleanup;
+          cachedEl.onerror = cleanup;
+
+          cachedEl.play().catch((err) => {
+            cleanup();
+            console.warn('Audio play blocked or failed', err);
+          });
+          return;
+        }
+
+        const audio = new Audio(url);
+        audio.volume = vol;
+        activeAudioRefs.current.push(audio);
+
+        const cleanup = () => {
+          activeAudioRefs.current = activeAudioRefs.current.filter((a) => a !== audio);
+        };
+        audio.onended = cleanup;
+        audio.onerror = cleanup;
+
+        audio.play().catch((err) => {
+          cleanup();
+          console.warn('Audio play blocked or failed', err);
+        });
+
+        preloadAudioUrl(url);
+      } catch (e) {
+        console.warn('Error initializing audio', e);
+      }
+    },
+    [preloadAudioUrl]
+  );
 
   const handlePreviewSound = useCallback(
     (url: string) => {
@@ -731,15 +1065,23 @@ const App: React.FC = () => {
 
   const playRandomReward = useCallback(() => {
     const activePool = rewardPlaylist.filter((url) => !disabledSounds.has(url));
-    const currentList = activePool.length > 0 ? [...activePool] : [...activeSoundList];
+    const currentList = activePool.length > 0 ? [...activePool] : shuffleArray(activeSoundList);
     if (currentList.length === 0) return;
-    const randomIndex = Math.floor(Math.random() * currentList.length);
-    const soundUrl = currentList[randomIndex];
+    const readyIdx = currentList.findIndex(isAudioPreloaded);
+    const pickedIdx = readyIdx >= 0 ? readyIdx : 0;
+    const soundUrl = currentList[pickedIdx];
     setLastPlayedSound(soundUrl);
     playSound(soundUrl, settings.volumeRewardList);
-    currentList.splice(randomIndex, 1);
-    setRewardPlaylist(currentList);
-  }, [rewardPlaylist, disabledSounds, activeSoundList, playSound, settings.volumeRewardList]);
+    const nextList = currentList.filter((_, i) => i !== pickedIdx);
+    setRewardPlaylist(nextList.length === 0 ? shuffleArray(activeSoundList) : nextList);
+  }, [
+    rewardPlaylist,
+    disabledSounds,
+    activeSoundList,
+    isAudioPreloaded,
+    playSound,
+    settings.volumeRewardList,
+  ]);
 
   // --- QUOTE LOGIC ---
   const getNextQuote = useCallback(() => {
@@ -797,14 +1139,17 @@ const App: React.FC = () => {
           gif: randomGif,
           sound: SOUND_GENKIDAMA_RANK_UP,
           customDurationMs: Math.max(settings.rewardDuration, 13800),
+          isGenkidama: true,
         };
       }
 
-      const currentGifs = rankUpGifs.length > 0 ? [...rankUpGifs] : [...RANK_UP_GIFS];
-      const gifIdx = Math.floor(Math.random() * currentGifs.length);
-      const selectedGif = currentGifs[gifIdx];
-      const nextGifs = currentGifs.filter((_, i) => i !== gifIdx);
-      setRankUpGifs(nextGifs.length === 0 ? [...RANK_UP_GIFS] : nextGifs);
+      const currentGifs =
+        rankUpGifs.length > 0 ? [...rankUpGifs] : shuffleArray(RANK_UP_GIFS);
+      const gifIdx = currentGifs.findIndex((url) => loadedUrlsRef.current.has(url));
+      const pickedIdx = gifIdx >= 0 ? gifIdx : 0;
+      const selectedGif = currentGifs[pickedIdx];
+      const nextGifs = currentGifs.filter((_, i) => i !== pickedIdx);
+      setRankUpGifs(nextGifs.length === 0 ? shuffleArray(RANK_UP_GIFS) : nextGifs);
 
       let selectedSound: string;
       let extraSound: string | undefined;
@@ -812,12 +1157,15 @@ const App: React.FC = () => {
 
       if (RANK_UP_SPECIAL_GIFS.has(selectedGif)) {
         const currentSpecial =
-          rankUpSpecialSounds.length > 0 ? [...rankUpSpecialSounds] : [...RANK_UP_SPECIAL_SOUNDS];
-        const soundIdx = Math.floor(Math.random() * currentSpecial.length);
+          rankUpSpecialSounds.length > 0
+            ? [...rankUpSpecialSounds]
+            : shuffleArray(RANK_UP_SPECIAL_SOUNDS);
+        const readyIdx = currentSpecial.findIndex(isAudioPreloaded);
+        const soundIdx = readyIdx >= 0 ? readyIdx : 0;
         selectedSound = currentSpecial[soundIdx];
         const nextSpecial = currentSpecial.filter((_, i) => i !== soundIdx);
         setRankUpSpecialSounds(
-          nextSpecial.length === 0 ? [...RANK_UP_SPECIAL_SOUNDS] : nextSpecial
+          nextSpecial.length === 0 ? shuffleArray(RANK_UP_SPECIAL_SOUNDS) : nextSpecial
         );
       } else if (selectedGif === RANK_UP_GOHAN_GRITO_VIDEO) {
         // Video includes its own audio track; skip external rank-up MP3 playback
@@ -835,16 +1183,18 @@ const App: React.FC = () => {
         extraSound = SOUND_REWARD_MAIN;
         customDurationMs = 9000;
       } else {
-        const currentSounds = rankUpSounds.length > 0 ? [...rankUpSounds] : [...RANK_UP_SOUNDS];
-        const soundIdx = Math.floor(Math.random() * currentSounds.length);
+        const currentSounds =
+          rankUpSounds.length > 0 ? [...rankUpSounds] : shuffleArray(RANK_UP_SOUNDS);
+        const readyIdx = currentSounds.findIndex(isAudioPreloaded);
+        const soundIdx = readyIdx >= 0 ? readyIdx : 0;
         selectedSound = currentSounds[soundIdx];
         const nextSounds = currentSounds.filter((_, i) => i !== soundIdx);
-        setRankUpSounds(nextSounds.length === 0 ? [...RANK_UP_SOUNDS] : nextSounds);
+        setRankUpSounds(nextSounds.length === 0 ? shuffleArray(RANK_UP_SOUNDS) : nextSounds);
       }
 
       return { gif: selectedGif, sound: selectedSound, extraSound, customDurationMs };
     },
-    [rankUpGifs, rankUpSounds, rankUpSpecialSounds, settings.rewardDuration]
+    [rankUpGifs, rankUpSounds, rankUpSpecialSounds, isAudioPreloaded, settings.rewardDuration]
   );
 
   const startBreakSequence = useCallback(
@@ -891,8 +1241,16 @@ const App: React.FC = () => {
 
   // Handle Reward Screen Cleanup, Victory Handoff, and Break Trigger
   const handleCloseReward = useCallback(() => {
+    const playedGif = currentGifRef.current;
     setShowRewardScreen(false);
-    setGifBuffer((prev) => prev.slice(1));
+    setIsRewardMediaReady(false);
+    setGifBuffer((prev) => {
+      if (!playedGif) return prev.slice(1);
+      const playedIdx = prev.indexOf(playedGif);
+      return playedIdx >= 0
+        ? [...prev.slice(0, playedIdx), ...prev.slice(playedIdx + 1)]
+        : prev;
+    });
     setCurrentGif('');
     setCurrentRewardData(null);
 
@@ -901,6 +1259,15 @@ const App: React.FC = () => {
       audio.currentTime = 0;
     });
     activeAudioRefs.current = [];
+    activeAudioNodesRef.current.forEach((node) => {
+      try {
+        node.stop();
+        node.disconnect();
+      } catch {
+        // Node already stopped
+      }
+    });
+    activeAudioNodesRef.current = [];
 
     if (isVictoryQueued) {
       setIsVictoryQueued(false);
@@ -915,9 +1282,23 @@ const App: React.FC = () => {
     }
   }, [isVictoryQueued, isBreakQueued, startBreakSequence]);
 
+  const handleRewardMediaReady = useCallback(() => {
+    setIsRewardMediaReady(true);
+  }, []);
+
+  // Safety fallback: if a slow external GIF hasn't fired onLoad within 5s, release the countdown anyway
+  useEffect(() => {
+    if (!showRewardScreen || isRewardMediaReady) return;
+    const fallbackTimer = window.setTimeout(() => {
+      setIsRewardMediaReady(true);
+    }, 5000);
+    return () => window.clearTimeout(fallbackTimer);
+  }, [showRewardScreen, isRewardMediaReady]);
+
   useEffect(() => {
     if (
       !showRewardScreen ||
+      !isRewardMediaReady ||
       currentRewardData?.isPerfectMastery ||
       currentRewardData?.isTrainingCompletion ||
       currentRewardData?.isErrorPenalty ||
@@ -932,6 +1313,7 @@ const App: React.FC = () => {
     return () => clearTimeout(closeTimeout);
   }, [
     showRewardScreen,
+    isRewardMediaReady,
     currentRewardData?.isPerfectMastery,
     currentRewardData?.isTrainingCompletion,
     currentRewardData?.isErrorPenalty,
@@ -1278,6 +1660,7 @@ const App: React.FC = () => {
     (difficulty: Difficulty, keepProgress: boolean, isSurrender: boolean) => {
       startNewSession(difficulty, keepProgress);
       if (isSurrender && settings.enableVisualRewards) {
+        setIsRewardMediaReady(isMediaImmediatelyReady(SURRENDER_PENALTY_VIDEO));
         setCurrentGif(SURRENDER_PENALTY_VIDEO);
         setCurrentRewardData({
           quote: SURRENDER_PENALTY_QUOTE,
@@ -1288,7 +1671,7 @@ const App: React.FC = () => {
         setShowRewardScreen(true);
       }
     },
-    [startNewSession, settings.enableVisualRewards]
+    [startNewSession, settings.enableVisualRewards, isMediaImmediatelyReady]
   );
 
   const requestNewGame = useCallback(
@@ -1329,6 +1712,11 @@ const App: React.FC = () => {
   const handleInput = useCallback(
     (num: number | null) => {
       if (!gameState || !selectedCell || gameState.isComplete || isBreakPending || unitClearAnim) return;
+
+      const audioCtx = getSharedAudioContext();
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
 
       const { row, col } = selectedCell;
       const currentCell = gameState.board[row][col];
@@ -1413,6 +1801,7 @@ const App: React.FC = () => {
           isPerfectMastery?: boolean;
           isTrainingCompletion?: boolean;
           isErrorPenalty?: boolean;
+          isGenkidama?: boolean;
           customDurationMs?: number;
         };
         isRankUp: boolean;
@@ -1528,7 +1917,7 @@ const App: React.FC = () => {
                   };
                   rewardTriggered = true;
                 } else if (isRankUpEvent) {
-                  const { gif, sound, extraSound, customDurationMs } = getRankUpMedia(
+                  const { gif, sound, extraSound, customDurationMs, isGenkidama } = getRankUpMedia(
                     newRankIndex,
                     gameState.difficulty
                   );
@@ -1539,6 +1928,7 @@ const App: React.FC = () => {
                         quote: `NEW RANK: ${RANKS[newRankIndex].name}`,
                         xp: pointsGained,
                         rankIndex: newRankIndex,
+                        isGenkidama,
                         customDurationMs,
                       },
                       isRankUp: true,
@@ -1548,7 +1938,8 @@ const App: React.FC = () => {
                     rewardTriggered = true;
                   }
                 } else {
-                  const nextGif = gifBuffer.length > 0 ? gifBuffer[0] : '';
+                  const nextGif =
+                    gifBuffer.find((url) => loadedUrlsRef.current.has(url)) ?? gifBuffer[0] ?? '';
                   if (nextGif) {
                     const quote = getNextQuote();
                     queuedReward = {
@@ -1614,7 +2005,7 @@ const App: React.FC = () => {
                 };
                 rewardTriggered = true;
               } else if (didRankUpOnFinalCell) {
-                const { gif, sound, extraSound, customDurationMs } = getRankUpMedia(
+                const { gif, sound, extraSound, customDurationMs, isGenkidama } = getRankUpMedia(
                   newRankIndex,
                   gameState.difficulty
                 );
@@ -1625,6 +2016,7 @@ const App: React.FC = () => {
                       quote: `NEW RANK: ${RANKS[newRankIndex].name}`,
                       xp: 0,
                       rankIndex: newRankIndex,
+                      isGenkidama,
                       customDurationMs,
                     },
                     isRankUp: true,
@@ -1795,6 +2187,7 @@ const App: React.FC = () => {
           setUnitClearAnim(null);
 
           if (rewardToOpen) {
+            setIsRewardMediaReady(isMediaImmediatelyReady(rewardToOpen.gif));
             setCurrentGif(rewardToOpen.gif);
             if (
               !rewardToOpen.rewardData.isPerfectMastery &&
@@ -1832,6 +2225,7 @@ const App: React.FC = () => {
         }, UNIT_ANIM_DURATION_MS);
       } else {
         if (queuedReward) {
+          setIsRewardMediaReady(isMediaImmediatelyReady(queuedReward.gif));
           setCurrentGif(queuedReward.gif);
           if (
             !queuedReward.rewardData.isPerfectMastery &&
@@ -1887,6 +2281,7 @@ const App: React.FC = () => {
       getNextErrorPenaltyQuote,
       playSound,
       playRandomReward,
+      isMediaImmediatelyReady,
     ]
   );
 
@@ -2043,6 +2438,7 @@ const App: React.FC = () => {
         setUnitClearAnim(null);
         if (isComplete) {
           if (gameState.sessionMistakes > 0 && settings.enableVisualRewards) {
+            setIsRewardMediaReady(isMediaImmediatelyReady(IMPERFECT_COMPLETION_VIDEO));
             setCurrentGif(IMPERFECT_COMPLETION_VIDEO);
             setCurrentRewardData({
               quote: IMPERFECT_COMPLETION_QUOTE,
@@ -2058,6 +2454,7 @@ const App: React.FC = () => {
       }, UNIT_ANIM_DURATION_MS);
     } else if (isComplete) {
       if (gameState.sessionMistakes > 0 && settings.enableVisualRewards) {
+        setIsRewardMediaReady(isMediaImmediatelyReady(IMPERFECT_COMPLETION_VIDEO));
         setCurrentGif(IMPERFECT_COMPLETION_VIDEO);
         setCurrentRewardData({
           quote: IMPERFECT_COMPLETION_QUOTE,
@@ -2077,6 +2474,7 @@ const App: React.FC = () => {
     settings.enableRewardSounds,
     settings.enableVisualRewards,
     settings.volumeRewardMain,
+    isMediaImmediatelyReady,
   ]);
 
   const handleUndo = useCallback(() => {
@@ -2176,6 +2574,7 @@ const App: React.FC = () => {
     });
 
     if (nextUndoCount > 1 && settings.enableVisualRewards) {
+      setIsRewardMediaReady(isMediaImmediatelyReady(SURRENDER_PENALTY_VIDEO));
       setCurrentGif(SURRENDER_PENALTY_VIDEO);
       setCurrentRewardData({
         quote: SURRENDER_PENALTY_QUOTE,
@@ -2185,7 +2584,7 @@ const App: React.FC = () => {
       });
       setShowRewardScreen(true);
     }
-  }, [gameState, unitClearAnim, settings.enableVisualRewards]);
+  }, [gameState, unitClearAnim, settings.enableVisualRewards, isMediaImmediatelyReady]);
 
   const handleSelectCell = useCallback((row: number, col: number) => {
     setSelectedCell({ row, col });
@@ -3364,6 +3763,7 @@ const App: React.FC = () => {
           {showRewardScreen && currentRewardData && (
             <RewardOverlay
               gifUrl={currentGif}
+              mediaSrc={videoBlobCacheRef.current.get(currentGif) ?? currentGif}
               quote={currentRewardData.quote}
               xp={currentRewardData.xp}
               totalXp={gameState.score}
@@ -3373,6 +3773,9 @@ const App: React.FC = () => {
               isErrorPenalty={currentRewardData.isErrorPenalty}
               isSurrenderPenalty={currentRewardData.isSurrenderPenalty}
               surrenderReason={currentRewardData.surrenderReason}
+              isGenkidama={currentRewardData.isGenkidama}
+              isMediaReady={isRewardMediaReady}
+              onMediaReady={handleRewardMediaReady}
               rewardDurationMs={currentRewardData.customDurationMs ?? settings.rewardDuration}
               showTimerBar={settings.showRewardTimerBar}
               enableSound={settings.enableRewardSounds}

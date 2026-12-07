@@ -1,9 +1,10 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { RANKS } from '../data/gameData';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { GENKIDAMA_RANK_UP_GIFS, RANKS } from '../data/gameData';
 import { AlertTriangle, Crown, FastForward, Flame, ShieldAlert, Sparkles, Sun, VolumeX, Zap } from 'lucide-react';
 
 interface RewardOverlayProps {
   gifUrl: string;
+  mediaSrc?: string;
   quote: string;
   xp: number;
   totalXp?: number;
@@ -13,6 +14,9 @@ interface RewardOverlayProps {
   isErrorPenalty?: boolean;
   isSurrenderPenalty?: boolean;
   surrenderReason?: 'new-game' | 'undo';
+  isGenkidama?: boolean;
+  isMediaReady?: boolean;
+  onMediaReady?: () => void;
   rewardDurationMs: number;
   showTimerBar?: boolean;
   enableSound?: boolean;
@@ -24,14 +28,21 @@ const isVideoMedia = (url: string): boolean => /\.(mp4|webm|ogg)(\?.*)?$/i.test(
 
 const RewardVideo: React.FC<{
   src: string;
+  fallbackSrc?: string;
   className: string;
   enableSound: boolean;
   volumePercent: number;
   loop?: boolean;
   onVideoEnded?: () => void;
-}> = ({ src, className, enableSound, volumePercent, loop = true, onVideoEnded }) => {
+  onReady?: () => void;
+}> = ({ src, fallbackSrc, className, enableSound, volumePercent, loop = true, onVideoEnded, onReady }) => {
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const [activeSrc, setActiveSrc] = useState(src);
   const [isAutoMuted, setIsAutoMuted] = useState(false);
+
+  useEffect(() => {
+    setActiveSrc(src);
+  }, [src]);
 
   // Keep volume and user sound preference synchronized without restarting playback
   useEffect(() => {
@@ -79,7 +90,7 @@ const RewardVideo: React.FC<{
       cancelled = true;
       video.pause();
     };
-  }, [src]);
+  }, [activeSrc]);
 
   // If browser autoplay policy blocked unmuted playback, unmute automatically on next interaction
   useEffect(() => {
@@ -102,14 +113,40 @@ const RewardVideo: React.FC<{
     };
   }, [isAutoMuted, enableSound, volumePercent]);
 
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    if (video.readyState >= 2 && video.videoWidth > 0) {
+      onReady?.();
+    }
+  }, [activeSrc, onReady]);
+
+  const handleVideoFrameReady = useCallback(() => {
+    const video = videoRef.current;
+    if (video && video.videoWidth > 0) {
+      onReady?.();
+    }
+  }, [onReady]);
+
+  const handleVideoError = useCallback(() => {
+    if (fallbackSrc && activeSrc !== fallbackSrc) {
+      setActiveSrc(fallbackSrc);
+      return;
+    }
+    onReady?.();
+  }, [fallbackSrc, activeSrc, onReady]);
+
   return (
     <div className="relative">
       <video
         ref={videoRef}
-        src={src}
+        src={activeSrc}
         loop={loop}
         playsInline
         preload="auto"
+        onLoadedData={handleVideoFrameReady}
+        onCanPlay={handleVideoFrameReady}
+        onError={handleVideoError}
         onEnded={onVideoEnded}
         className={className}
       />
@@ -132,6 +169,84 @@ const RewardVideo: React.FC<{
           <VolumeX size={14} className="text-amber-300" />
           <span>Activar audio</span>
         </button>
+      )}
+    </div>
+  );
+};
+
+const PendingMediaSpinner: React.FC<{ show: boolean }> = ({ show }) =>
+  show ? (
+    <div
+      className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center anim-delayed-spinner"
+      aria-hidden="true"
+    >
+      <div className="w-10 h-10 rounded-full border-2 border-cyan-400/30 border-t-cyan-300 animate-spin" />
+    </div>
+  ) : null;
+
+const RewardMediaStage: React.FC<{
+  gifUrl: string;
+  fallbackSrc?: string;
+  isVideo?: boolean;
+  alt: string;
+  className: string;
+  enableSound: boolean;
+  volumePercent: number;
+  loop?: boolean;
+  onVideoEnded?: () => void;
+  onMediaReady: () => void;
+}> = ({
+  gifUrl,
+  fallbackSrc,
+  isVideo: isVideoProp,
+  alt,
+  className,
+  enableSound,
+  volumePercent,
+  loop = true,
+  onVideoEnded,
+  onMediaReady,
+}) => {
+  const imgRef = useRef<HTMLImageElement | null>(null);
+  const isVideo = isVideoProp ?? isVideoMedia(gifUrl);
+
+  useEffect(() => {
+    if (!gifUrl) {
+      onMediaReady();
+      return;
+    }
+    if (!isVideo && imgRef.current?.complete && imgRef.current.naturalWidth > 0) {
+      onMediaReady();
+    }
+  }, [gifUrl, isVideo, onMediaReady]);
+
+  if (!gifUrl) return null;
+
+  return (
+    <div className="relative">
+      {isVideo ? (
+        <RewardVideo
+          src={gifUrl}
+          fallbackSrc={fallbackSrc}
+          enableSound={enableSound}
+          volumePercent={volumePercent}
+          loop={loop}
+          onVideoEnded={onVideoEnded}
+          onReady={onMediaReady}
+          className={className}
+        />
+      ) : (
+        <img
+          ref={imgRef}
+          src={gifUrl}
+          alt={alt}
+          referrerPolicy="no-referrer"
+          decoding="async"
+          loading="eager"
+          onLoad={onMediaReady}
+          onError={onMediaReady}
+          className={className}
+        />
       )}
     </div>
   );
@@ -521,6 +636,52 @@ const SURRENDER_EMERALD_SPARKS = Array.from({ length: 30 }, (_, i) => {
   };
 });
 
+// Exclusive 24 Converging Spirit-Bomb Energy Orbs + 22 Ascending Azure Ki Sparks for Genkidama
+const GENKIDAMA_ENERGY_ORBS = Array.from({ length: 24 }, (_, i) => {
+  const angle = (i / 24) * Math.PI * 2;
+  const radiusVw = 36 + (i % 3) * 8;
+  const radiusVh = 36 + ((i + 1) % 3) * 8;
+  const startOffsetX = Math.cos(angle) * radiusVw;
+  const startOffsetY = Math.sin(angle) * radiusVh;
+  const size = 6 + (i % 4) * 2;
+  return {
+    id: i,
+    left: `calc(50% + ${startOffsetX.toFixed(1)}vw)`,
+    top: `calc(48% + ${startOffsetY.toFixed(1)}vh)`,
+    tx: `${(-startOffsetX * 0.88).toFixed(1)}vw`,
+    ty: `${(-startOffsetY * 0.88).toFixed(1)}vh`,
+    size: `${size}px`,
+    duration: `${1.55 + (i % 5) * 0.24}s`,
+    delay: `${-((i % 8) * 0.22)}s`,
+    color:
+      i % 4 === 0
+        ? 'bg-cyan-300 shadow-[0_0_16px_rgba(103,232,249,0.98)]'
+        : i % 4 === 1
+          ? 'bg-sky-400 shadow-[0_0_16px_rgba(56,189,248,0.98)]'
+          : i % 4 === 2
+            ? 'bg-blue-400 shadow-[0_0_16px_rgba(96,165,250,0.96)]'
+            : 'bg-white shadow-[0_0_14px_rgba(224,242,254,0.98)]',
+  };
+});
+
+const GENKIDAMA_KI_SPARKS = Array.from({ length: 22 }, (_, i) => ({
+  id: i,
+  left: `${3 + ((i * 4.4) % 94)}%`,
+  width: `${3 + (i % 3)}px`,
+  height: `${13 + (i % 4) * 3}px`,
+  drift: `${(i % 2 === 0 ? 1 : -1) * (10 + (i % 5) * 6)}px`,
+  duration: `${1.35 + (i % 6) * 0.18}s`,
+  delay: `${-((i % 8) * 0.2)}s`,
+  color:
+    i % 4 === 0
+      ? 'bg-cyan-300 shadow-[0_0_14px_rgba(103,232,249,0.98)]'
+      : i % 4 === 1
+        ? 'bg-sky-400 shadow-[0_0_14px_rgba(56,189,248,0.98)]'
+        : i % 4 === 2
+          ? 'bg-blue-500 shadow-[0_0_14px_rgba(59,130,246,0.95)]'
+          : 'bg-sky-100 shadow-[0_0_12px_rgba(224,242,254,0.95)]',
+}));
+
 const NormalParticlesLayer: React.FC<{ variant: ParticleVariant }> = React.memo(({ variant }) => {
   switch (variant) {
     case 'embers':
@@ -653,6 +814,7 @@ NormalParticlesLayer.displayName = 'NormalParticlesLayer';
 const RewardOverlay: React.FC<RewardOverlayProps> = React.memo(
   ({
     gifUrl,
+    mediaSrc,
     quote,
     xp,
     totalXp,
@@ -662,14 +824,34 @@ const RewardOverlay: React.FC<RewardOverlayProps> = React.memo(
     isErrorPenalty = false,
     isSurrenderPenalty = false,
     surrenderReason = 'new-game',
+    isGenkidama = false,
+    isMediaReady: externalMediaReady,
+    onMediaReady,
     rewardDurationMs,
     showTimerBar = false,
     enableSound = true,
     volumePercent = 60,
     onClose,
   }) => {
+    const resolvedMediaSrc = mediaSrc || gifUrl;
+    const fallbackMediaSrc = gifUrl !== resolvedMediaSrc ? gifUrl : undefined;
+    const isCurrentVideo = isVideoMedia(gifUrl);
+    const [internalMediaReady, setInternalMediaReady] = useState(!gifUrl);
+    const isMediaReady = externalMediaReady ?? internalMediaReady;
+    const handleMediaReady = useCallback(() => {
+      setInternalMediaReady(true);
+      onMediaReady?.();
+    }, [onMediaReady]);
+
+    useEffect(() => {
+      setInternalMediaReady(!gifUrl && !isCurrentVideo);
+    }, [gifUrl, isCurrentVideo]);
+
     const isRankUp = rankIndex !== undefined;
     const rankDef = isRankUp ? RANKS[rankIndex] : null;
+    const isGenkidamaTheme = Boolean(
+      isRankUp && rankDef && (isGenkidama || GENKIDAMA_RANK_UP_GIFS.includes(gifUrl))
+    );
     const [crestImgFailed, setCrestImgFailed] = useState(false);
     const [activePreset] = useState<NormalRewardPresetId>(() =>
       isRankUp ||
@@ -694,9 +876,11 @@ const RewardOverlay: React.FC<RewardOverlayProps> = React.memo(
             ? 'perfect-mastery'
             : isTrainingCompletion
               ? 'training-completion'
-              : isRankUp
-                ? `rank-${rankIndex}`
-                : activePreset
+              : isGenkidamaTheme
+                ? `genkidama-rank-${rankIndex}`
+                : isRankUp
+                  ? `rank-${rankIndex}`
+                  : activePreset
     }-${gifUrl}-${xp}`;
 
     if (isSurrenderPenalty) {
@@ -726,8 +910,16 @@ const RewardOverlay: React.FC<RewardOverlayProps> = React.memo(
                   'linear-gradient(180deg, rgba(163,230,53,0.18) 0%, rgba(34,197,94,0.42) 50%, rgba(16,185,129,0.2) 100%)',
               }}
             />
-            <div className="w-72 h-72 sm:w-96 sm:h-96 rounded-full border-2 border-emerald-400/65 anim-surrender-ring-a" />
-            <div className="absolute w-72 h-72 sm:w-96 sm:h-96 rounded-full border-2 border-lime-300/50 anim-surrender-ring-b" />
+            <div
+              className={`w-72 h-72 sm:w-96 sm:h-96 rounded-full border-2 border-emerald-400/65 ${
+                isMediaReady ? 'anim-surrender-ring-a' : 'opacity-0'
+              }`}
+            />
+            <div
+              className={`absolute w-72 h-72 sm:w-96 sm:h-96 rounded-full border-2 border-lime-300/50 ${
+                isMediaReady ? 'anim-surrender-ring-b' : 'opacity-0'
+              }`}
+            />
           </div>
 
           {/* Layer 1: Exclusive 30 Legendary Emerald Energy Sparks */}
@@ -752,74 +944,80 @@ const RewardOverlay: React.FC<RewardOverlayProps> = React.memo(
             ))}
           </div>
 
-          {/* Layer 2: Judgment Badge & Quote */}
+          <PendingMediaSpinner show={!isMediaReady} />
+
           <div
-            key={`surrender-title-${animInstanceKey}`}
-            className="relative z-10 text-center max-w-2xl w-full px-3 mb-3 sm:mb-4 flex flex-col items-center anim-surrender-quote"
+            className={`relative z-10 w-full flex flex-col items-center justify-center ${
+              isMediaReady ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+            }`}
           >
-            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/55 text-emerald-200 text-[11px] font-black uppercase tracking-[0.22em] mb-2 shadow-[0_0_22px_rgba(34,197,94,0.34)]">
-              <ShieldAlert size={13} className="text-lime-300" />
-              <span>
-                {surrenderReason === 'undo'
-                  ? 'CAMINO FÁCIL • ABUSO DE UNDO'
-                  : 'CAMINO FÁCIL • PARTIDA ABANDONADA'}
-              </span>
-            </div>
-
-            <p className="text-sm sm:text-lg font-extrabold italic leading-relaxed text-transparent bg-clip-text bg-gradient-to-r from-emerald-100 via-lime-200 to-emerald-400 drop-shadow-[0_2px_14px_rgba(34,197,94,0.45)] max-w-xl">
-              «{quote}»
-            </p>
-          </div>
-
-          {/* Layer 3: Broly Legendary Collapse Video Stage */}
-          <div
-            key={`surrender-video-${animInstanceKey}`}
-            className="relative z-10 anim-surrender-video-entry"
-          >
-            <div className="rounded-xl overflow-hidden border-2 border-emerald-400/85 bg-slate-950 anim-surrender-frame">
-              {gifUrl &&
-                (isVideoMedia(gifUrl) ? (
-                  <RewardVideo
-                    src={gifUrl}
-                    enableSound={enableSound}
-                    volumePercent={volumePercent}
-                    loop={false}
-                    onVideoEnded={onClose}
-                    className="block max-w-[88vw] max-h-[44vh] sm:max-h-[48vh] w-auto h-auto object-contain"
-                  />
-                ) : (
-                  <img
-                    src={gifUrl}
-                    alt="Surrender Judgment"
-                    referrerPolicy="no-referrer"
-                    className="block max-w-[88vw] max-h-[44vh] sm:max-h-[48vh] w-auto h-auto object-contain"
-                  />
-                ))}
-            </div>
-          </div>
-
-          {/* Layer 4: Status Pill + Continue */}
-          <div
-            key={`surrender-xp-${animInstanceKey}`}
-            className="relative z-10 mt-3.5 sm:mt-5 flex flex-col items-center gap-3"
-          >
-            <div className="inline-flex items-center gap-2.5 px-5 py-2 rounded-xl bg-slate-950/90 border border-emerald-400/45 shadow-[0_0_24px_rgba(34,197,94,0.28)] text-sm sm:text-base font-extrabold tracking-wide text-slate-100 tabular-nums">
-              <span className="text-emerald-300">GUERRERO DE CLASE BAJA</span>
-              {totalXp !== undefined && (
-                <>
-                  <span className="text-slate-600">|</span>
-                  <span className="text-lime-200">Total: {totalXp.toLocaleString()} XP</span>
-                </>
-              )}
-            </div>
-
-            <button
-              onClick={onClose}
-              className="pointer-events-auto min-h-[44px] px-6 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-white font-bold uppercase tracking-widest text-xs sm:text-sm border border-emerald-400/50 backdrop-blur-sm transition-all active:scale-95 flex items-center gap-2 whitespace-nowrap anim-rank-btn"
+            {/* Layer 2: Judgment Badge & Quote */}
+            <div
+              key={`surrender-title-${animInstanceKey}`}
+              className={`relative z-10 text-center max-w-2xl w-full px-3 mb-3 sm:mb-4 flex flex-col items-center ${
+                isMediaReady ? 'anim-surrender-quote' : ''
+              }`}
             >
-              <span>Back to Board</span>
-              <FastForward size={15} />
-            </button>
+              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/55 text-emerald-200 text-[11px] font-black uppercase tracking-[0.22em] mb-2 shadow-[0_0_22px_rgba(34,197,94,0.34)]">
+                <ShieldAlert size={13} className="text-lime-300" />
+                <span>
+                  {surrenderReason === 'undo'
+                    ? 'CAMINO FÁCIL • ABUSO DE UNDO'
+                    : 'CAMINO FÁCIL • PARTIDA ABANDONADA'}
+                </span>
+              </div>
+
+              <p className="text-sm sm:text-lg font-extrabold italic leading-relaxed text-transparent bg-clip-text bg-gradient-to-r from-emerald-100 via-lime-200 to-emerald-400 drop-shadow-[0_2px_14px_rgba(34,197,94,0.45)] max-w-xl">
+                «{quote}»
+              </p>
+            </div>
+
+            {/* Layer 3: Broly Legendary Collapse Video Stage */}
+            <div
+              key={`surrender-video-${animInstanceKey}`}
+              className={`relative z-10 ${isMediaReady ? 'anim-surrender-video-entry' : ''}`}
+            >
+              <div className="rounded-xl overflow-hidden border-2 border-emerald-400/85 bg-slate-950 anim-surrender-frame">
+                <RewardMediaStage
+                  gifUrl={resolvedMediaSrc}
+                  fallbackSrc={fallbackMediaSrc}
+                  isVideo={isCurrentVideo}
+                  alt="Surrender Judgment"
+                  enableSound={enableSound}
+                  volumePercent={volumePercent}
+                  loop={false}
+                  onVideoEnded={onClose}
+                  onMediaReady={handleMediaReady}
+                  className="block max-w-[88vw] max-h-[44vh] sm:max-h-[48vh] w-auto h-auto object-contain"
+                />
+              </div>
+            </div>
+
+            {/* Layer 4: Status Pill + Continue */}
+            <div
+              key={`surrender-xp-${animInstanceKey}`}
+              className="relative z-10 mt-3.5 sm:mt-5 flex flex-col items-center gap-3"
+            >
+              <div className="inline-flex items-center gap-2.5 px-5 py-2 rounded-xl bg-slate-950/90 border border-emerald-400/45 shadow-[0_0_24px_rgba(34,197,94,0.28)] text-sm sm:text-base font-extrabold tracking-wide text-slate-100 tabular-nums">
+                <span className="text-emerald-300">GUERRERO DE CLASE BAJA</span>
+                {totalXp !== undefined && (
+                  <>
+                    <span className="text-slate-600">|</span>
+                    <span className="text-lime-200">Total: {totalXp.toLocaleString()} XP</span>
+                  </>
+                )}
+              </div>
+
+              <button
+                onClick={onClose}
+                className={`pointer-events-auto min-h-[44px] px-6 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-white font-bold uppercase tracking-widest text-xs sm:text-sm border border-emerald-400/50 backdrop-blur-sm transition-all active:scale-95 flex items-center gap-2 whitespace-nowrap ${
+                  isMediaReady ? 'anim-rank-btn' : ''
+                }`}
+              >
+                <span>Back to Board</span>
+                <FastForward size={15} />
+              </button>
+            </div>
           </div>
         </div>
       );
@@ -873,12 +1071,22 @@ const RewardOverlay: React.FC<RewardOverlayProps> = React.memo(
             ))}
           </div>
 
+          <PendingMediaSpinner show={!isMediaReady} />
+
           {/* Main Shaking Battle Stage */}
-          <div className="relative z-10 w-full flex flex-col items-center justify-center anim-penalty-shake">
+          <div
+            className={`relative z-10 w-full flex flex-col items-center justify-center ${
+              isMediaReady
+                ? 'opacity-100 pointer-events-auto anim-penalty-shake'
+                : 'opacity-0 pointer-events-none'
+            }`}
+          >
             {/* Layer 2: Warning Badge + Speaker / Rebuke Quote */}
             <div
               key={`penalty-title-${animInstanceKey}`}
-              className="text-center max-w-2xl w-full px-3 mb-3 sm:mb-4 flex flex-col items-center anim-penalty-quote"
+              className={`text-center max-w-2xl w-full px-3 mb-3 sm:mb-4 flex flex-col items-center ${
+                isMediaReady ? 'anim-penalty-quote' : ''
+              }`}
             >
               <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-red-500/20 border border-red-400/55 text-red-200 text-[11px] font-black uppercase tracking-[0.22em] mb-2 shadow-[0_0_22px_rgba(239,68,68,0.35)]">
                 <AlertTriangle size={13} className="text-amber-300" />
@@ -900,27 +1108,21 @@ const RewardOverlay: React.FC<RewardOverlayProps> = React.memo(
             {/* Layer 3: Saiyan Wrath Video Stage */}
             <div
               key={`penalty-video-${animInstanceKey}`}
-              className="relative z-10 anim-penalty-video-entry"
+              className={`relative z-10 ${isMediaReady ? 'anim-penalty-video-entry' : ''}`}
             >
               <div className="rounded-xl overflow-hidden border-2 border-red-500/85 bg-slate-950 anim-penalty-frame">
-                {gifUrl &&
-                  (isVideoMedia(gifUrl) ? (
-                    <RewardVideo
-                      src={gifUrl}
-                      enableSound={enableSound}
-                      volumePercent={volumePercent}
-                      loop={false}
-                      onVideoEnded={onClose}
-                      className="block max-w-[88vw] max-h-[44vh] sm:max-h-[48vh] w-auto h-auto object-contain"
-                    />
-                  ) : (
-                    <img
-                      src={gifUrl}
-                      alt="Double Mistake Penalty"
-                      referrerPolicy="no-referrer"
-                      className="block max-w-[88vw] max-h-[44vh] sm:max-h-[48vh] w-auto h-auto object-contain"
-                    />
-                  ))}
+                <RewardMediaStage
+                  gifUrl={resolvedMediaSrc}
+                  fallbackSrc={fallbackMediaSrc}
+                  isVideo={isCurrentVideo}
+                  alt="Double Mistake Penalty"
+                  enableSound={enableSound}
+                  volumePercent={volumePercent}
+                  loop={false}
+                  onVideoEnded={onClose}
+                  onMediaReady={handleMediaReady}
+                  className="block max-w-[88vw] max-h-[44vh] sm:max-h-[48vh] w-auto h-auto object-contain"
+                />
               </div>
             </div>
 
@@ -943,7 +1145,9 @@ const RewardOverlay: React.FC<RewardOverlayProps> = React.memo(
 
               <button
                 onClick={onClose}
-                className="pointer-events-auto min-h-[44px] px-6 py-2.5 rounded-xl bg-red-500/15 hover:bg-red-500/25 text-white font-bold uppercase tracking-widest text-xs sm:text-sm border border-red-400/50 backdrop-blur-sm transition-all active:scale-95 flex items-center gap-2 whitespace-nowrap anim-rank-btn"
+                className={`pointer-events-auto min-h-[44px] px-6 py-2.5 rounded-xl bg-red-500/15 hover:bg-red-500/25 text-white font-bold uppercase tracking-widest text-xs sm:text-sm border border-red-400/50 backdrop-blur-sm transition-all active:scale-95 flex items-center gap-2 whitespace-nowrap ${
+                  isMediaReady ? 'anim-rank-btn' : ''
+                }`}
               >
                 <span>Back to Board</span>
                 <FastForward size={15} />
@@ -1010,78 +1214,84 @@ const RewardOverlay: React.FC<RewardOverlayProps> = React.memo(
             ))}
           </div>
 
-          {/* Layer 2: Turtle School Header & Motto */}
+          <PendingMediaSpinner show={!isMediaReady} />
+
           <div
-            key={`training-title-${animInstanceKey}`}
-            className="relative z-10 text-center max-w-2xl w-full px-3 mb-3 sm:mb-4 flex flex-col items-center anim-training-title"
+            className={`relative z-10 w-full flex flex-col items-center justify-center ${
+              isMediaReady ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+            }`}
           >
-            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-orange-500/20 border border-amber-300/55 text-amber-200 text-[11px] font-black uppercase tracking-[0.22em] mb-2 shadow-[0_0_20px_rgba(251,146,60,0.3)]">
-              <Sun size={13} className="text-amber-300" />
-              <span>KAME HOUSE • ENTRENAMIENTO COMPLETADO</span>
-              {rankDef && (
-                <>
-                  <span className="text-orange-300/60">•</span>
-                  <span className="text-cyan-300">{rankDef.name}</span>
-                </>
-              )}
-            </div>
-
-            <p className="text-sm sm:text-lg font-extrabold italic leading-relaxed text-transparent bg-clip-text bg-gradient-to-r from-amber-100 via-yellow-200 to-cyan-200 drop-shadow-[0_2px_12px_rgba(251,146,60,0.4)] max-w-xl">
-              «{quote}»
-            </p>
-          </div>
-
-          {/* Layer 3: Retro Beach Training Video Stage */}
-          <div
-            key={`training-video-${animInstanceKey}`}
-            className="relative z-10 anim-training-video-entry"
-          >
-            <div className="rounded-xl overflow-hidden border-2 border-amber-300/85 bg-slate-950 anim-training-frame">
-              {gifUrl &&
-                (isVideoMedia(gifUrl) ? (
-                  <RewardVideo
-                    src={gifUrl}
-                    enableSound={enableSound}
-                    volumePercent={volumePercent}
-                    loop={false}
-                    onVideoEnded={onClose}
-                    className="block max-w-[88vw] max-h-[44vh] sm:max-h-[48vh] w-auto h-auto object-contain"
-                  />
-                ) : (
-                  <img
-                    src={gifUrl}
-                    alt="Kame House Training Complete"
-                    referrerPolicy="no-referrer"
-                    className="block max-w-[88vw] max-h-[44vh] sm:max-h-[48vh] w-auto h-auto object-contain"
-                  />
-                ))}
-            </div>
-          </div>
-
-          {/* Layer 4: XP Summary + Skip to Stats */}
-          <div
-            key={`training-xp-${animInstanceKey}`}
-            className="relative z-10 mt-3.5 sm:mt-5 flex flex-col items-center gap-3"
-          >
-            <div className="inline-flex items-center gap-2.5 px-5 py-2 rounded-xl bg-slate-950/90 border border-amber-300/50 shadow-[0_0_24px_rgba(251,146,60,0.28)] text-sm sm:text-base font-extrabold tracking-wide text-slate-100 tabular-nums">
-              <span className="text-amber-300">
-                {xp > 0 ? `+${xp} XP` : 'BOARD COMPLETE'}
-              </span>
-              {totalXp !== undefined && (
-                <>
-                  <span className="text-slate-600">|</span>
-                  <span className="text-cyan-200">Total: {totalXp.toLocaleString()} XP</span>
-                </>
-              )}
-            </div>
-
-            <button
-              onClick={onClose}
-              className="pointer-events-auto min-h-[44px] px-6 py-2.5 rounded-xl bg-orange-500/20 hover:bg-orange-500/30 text-white font-bold uppercase tracking-widest text-xs sm:text-sm border border-amber-300/50 backdrop-blur-sm transition-all active:scale-95 flex items-center gap-2 whitespace-nowrap anim-rank-btn"
+            {/* Layer 2: Turtle School Header & Motto */}
+            <div
+              key={`training-title-${animInstanceKey}`}
+              className={`relative z-10 text-center max-w-2xl w-full px-3 mb-3 sm:mb-4 flex flex-col items-center ${
+                isMediaReady ? 'anim-training-title' : ''
+              }`}
             >
-              <span>Skip to Stats</span>
-              <FastForward size={15} />
-            </button>
+              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-orange-500/20 border border-amber-300/55 text-amber-200 text-[11px] font-black uppercase tracking-[0.22em] mb-2 shadow-[0_0_20px_rgba(251,146,60,0.3)]">
+                <Sun size={13} className="text-amber-300" />
+                <span>KAME HOUSE • ENTRENAMIENTO COMPLETADO</span>
+                {rankDef && (
+                  <>
+                    <span className="text-orange-300/60">•</span>
+                    <span className="text-cyan-300">{rankDef.name}</span>
+                  </>
+                )}
+              </div>
+
+              <p className="text-sm sm:text-lg font-extrabold italic leading-relaxed text-transparent bg-clip-text bg-gradient-to-r from-amber-100 via-yellow-200 to-cyan-200 drop-shadow-[0_2px_12px_rgba(251,146,60,0.4)] max-w-xl">
+                «{quote}»
+              </p>
+            </div>
+
+            {/* Layer 3: Retro Beach Training Video Stage */}
+            <div
+              key={`training-video-${animInstanceKey}`}
+              className={`relative z-10 ${isMediaReady ? 'anim-training-video-entry' : ''}`}
+            >
+              <div className="rounded-xl overflow-hidden border-2 border-amber-300/85 bg-slate-950 anim-training-frame">
+                <RewardMediaStage
+                  gifUrl={resolvedMediaSrc}
+                  fallbackSrc={fallbackMediaSrc}
+                  isVideo={isCurrentVideo}
+                  alt="Kame House Training Complete"
+                  enableSound={enableSound}
+                  volumePercent={volumePercent}
+                  loop={false}
+                  onVideoEnded={onClose}
+                  onMediaReady={handleMediaReady}
+                  className="block max-w-[88vw] max-h-[44vh] sm:max-h-[48vh] w-auto h-auto object-contain"
+                />
+              </div>
+            </div>
+
+            {/* Layer 4: XP Summary + Skip to Stats */}
+            <div
+              key={`training-xp-${animInstanceKey}`}
+              className="relative z-10 mt-3.5 sm:mt-5 flex flex-col items-center gap-3"
+            >
+              <div className="inline-flex items-center gap-2.5 px-5 py-2 rounded-xl bg-slate-950/90 border border-amber-300/50 shadow-[0_0_24px_rgba(251,146,60,0.28)] text-sm sm:text-base font-extrabold tracking-wide text-slate-100 tabular-nums">
+                <span className="text-amber-300">
+                  {xp > 0 ? `+${xp} XP` : 'BOARD COMPLETE'}
+                </span>
+                {totalXp !== undefined && (
+                  <>
+                    <span className="text-slate-600">|</span>
+                    <span className="text-cyan-200">Total: {totalXp.toLocaleString()} XP</span>
+                  </>
+                )}
+              </div>
+
+              <button
+                onClick={onClose}
+                className={`pointer-events-auto min-h-[44px] px-6 py-2.5 rounded-xl bg-orange-500/20 hover:bg-orange-500/30 text-white font-bold uppercase tracking-widest text-xs sm:text-sm border border-amber-300/50 backdrop-blur-sm transition-all active:scale-95 flex items-center gap-2 whitespace-nowrap ${
+                  isMediaReady ? 'anim-rank-btn' : ''
+                }`}
+              >
+                <span>Skip to Stats</span>
+                <FastForward size={15} />
+              </button>
+            </div>
           </div>
         </div>
       );
@@ -1107,8 +1317,16 @@ const RewardOverlay: React.FC<RewardOverlayProps> = React.memo(
                   'radial-gradient(circle at 50% 48%, rgba(56,189,248,0.28), rgba(37,99,235,0.16) 42%, rgba(250,204,21,0.08) 60%, transparent 78%)',
               }}
             />
-            <div className="w-72 h-72 sm:w-96 sm:h-96 rounded-full border-2 border-cyan-300/65 anim-perfect-ring" />
-            <div className="absolute w-72 h-72 sm:w-96 sm:h-96 rounded-full border-2 border-amber-300/50 anim-perfect-ring-delayed" />
+            <div
+              className={`w-72 h-72 sm:w-96 sm:h-96 rounded-full border-2 border-cyan-300/65 ${
+                isMediaReady ? 'anim-perfect-ring' : 'opacity-0'
+              }`}
+            />
+            <div
+              className={`absolute w-72 h-72 sm:w-96 sm:h-96 rounded-full border-2 border-amber-300/50 ${
+                isMediaReady ? 'anim-perfect-ring-delayed' : 'opacity-0'
+              }`}
+            />
           </div>
 
           {/* Layer 1: Exclusive 32 Ascending Energy Sparks */}
@@ -1133,78 +1351,280 @@ const RewardOverlay: React.FC<RewardOverlayProps> = React.memo(
             ))}
           </div>
 
-          {/* Layer 2: Master Header + Exclusive Quote */}
+          <PendingMediaSpinner show={!isMediaReady} />
+
           <div
-            key={`perfect-title-${animInstanceKey}`}
-            className="relative z-10 text-center max-w-2xl w-full px-3 mb-3 sm:mb-4 flex flex-col items-center anim-perfect-quote"
+            className={`relative z-10 w-full flex flex-col items-center justify-center ${
+              isMediaReady ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+            }`}
           >
-            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-cyan-500/15 border border-cyan-300/45 text-cyan-200 text-[11px] font-black uppercase tracking-[0.24em] mb-2 shadow-[0_0_20px_rgba(56,189,248,0.25)]">
-              <Sparkles size={13} className="text-amber-300" />
-              <span>PERFECT BOARD • ZERO MISTAKES</span>
-              {rankDef && (
-                <>
-                  <span className="text-cyan-400/60">•</span>
-                  <span className="text-amber-300">{rankDef.name}</span>
-                </>
-              )}
-            </div>
-
-            <p className="text-sm sm:text-lg font-bold italic leading-relaxed text-transparent bg-clip-text bg-gradient-to-r from-cyan-100 via-white to-amber-200 drop-shadow-[0_2px_12px_rgba(56,189,248,0.35)] max-w-xl">
-              «{quote}»
-            </p>
-          </div>
-
-          {/* Layer 3: Master Roshi Exclusive Video Stage */}
-          <div
-            key={`perfect-video-${animInstanceKey}`}
-            className="relative z-10 anim-rank-gif-entry"
-          >
-            <div className="rounded-xl overflow-hidden border-2 border-cyan-300/80 bg-slate-950 anim-perfect-aura">
-              {gifUrl &&
-                (isVideoMedia(gifUrl) ? (
-                  <RewardVideo
-                    src={gifUrl}
-                    enableSound={enableSound}
-                    volumePercent={volumePercent}
-                    loop={false}
-                    onVideoEnded={onClose}
-                    className="block max-w-[88vw] max-h-[44vh] sm:max-h-[48vh] w-auto h-auto object-contain"
-                  />
-                ) : (
-                  <img
-                    src={gifUrl}
-                    alt="Perfect Mastery Reward"
-                    referrerPolicy="no-referrer"
-                    className="block max-w-[88vw] max-h-[44vh] sm:max-h-[48vh] w-auto h-auto object-contain"
-                  />
-                ))}
-            </div>
-          </div>
-
-          {/* Layer 4: XP Summary + Continue / Skip to Stats */}
-          <div
-            key={`perfect-xp-${animInstanceKey}`}
-            className="relative z-10 mt-3.5 sm:mt-5 flex flex-col items-center gap-3"
-          >
-            <div className="inline-flex items-center gap-2.5 px-5 py-2 rounded-xl bg-slate-900/90 border border-cyan-300/45 shadow-[0_0_24px_rgba(56,189,248,0.28)] text-sm sm:text-base font-extrabold tracking-wide text-slate-100 tabular-nums">
-              <span className="text-cyan-300">
-                {xp > 0 ? `+${xp} XP` : 'PERFECT CLEAR'}
-              </span>
-              {totalXp !== undefined && (
-                <>
-                  <span className="text-slate-500">|</span>
-                  <span className="text-amber-200">Total: {totalXp.toLocaleString()} XP</span>
-                </>
-              )}
-            </div>
-
-            <button
-              onClick={onClose}
-              className="pointer-events-auto min-h-[44px] px-6 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold uppercase tracking-widest text-xs sm:text-sm border border-cyan-300/45 backdrop-blur-sm transition-all active:scale-95 flex items-center gap-2 whitespace-nowrap anim-rank-btn"
+            {/* Layer 2: Master Header + Exclusive Quote */}
+            <div
+              key={`perfect-title-${animInstanceKey}`}
+              className={`relative z-10 text-center max-w-2xl w-full px-3 mb-3 sm:mb-4 flex flex-col items-center ${
+                isMediaReady ? 'anim-perfect-quote' : ''
+              }`}
             >
-              <span>Skip to Stats</span>
-              <FastForward size={15} />
-            </button>
+              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-cyan-500/15 border border-cyan-300/45 text-cyan-200 text-[11px] font-black uppercase tracking-[0.24em] mb-2 shadow-[0_0_20px_rgba(56,189,248,0.25)]">
+                <Sparkles size={13} className="text-amber-300" />
+                <span>PERFECT BOARD • ZERO MISTAKES</span>
+                {rankDef && (
+                  <>
+                    <span className="text-cyan-400/60">•</span>
+                    <span className="text-amber-300">{rankDef.name}</span>
+                  </>
+                )}
+              </div>
+
+              <p className="text-sm sm:text-lg font-bold italic leading-relaxed text-transparent bg-clip-text bg-gradient-to-r from-cyan-100 via-white to-amber-200 drop-shadow-[0_2px_12px_rgba(56,189,248,0.35)] max-w-xl">
+                «{quote}»
+              </p>
+            </div>
+
+            {/* Layer 3: Master Roshi Exclusive Video Stage */}
+            <div
+              key={`perfect-video-${animInstanceKey}`}
+              className={`relative z-10 ${isMediaReady ? 'anim-rank-gif-entry' : ''}`}
+            >
+              <div className="rounded-xl overflow-hidden border-2 border-cyan-300/80 bg-slate-950 anim-perfect-aura">
+                <RewardMediaStage
+                  gifUrl={resolvedMediaSrc}
+                  fallbackSrc={fallbackMediaSrc}
+                  isVideo={isCurrentVideo}
+                  alt="Perfect Mastery Reward"
+                  enableSound={enableSound}
+                  volumePercent={volumePercent}
+                  loop={false}
+                  onVideoEnded={onClose}
+                  onMediaReady={handleMediaReady}
+                  className="block max-w-[88vw] max-h-[44vh] sm:max-h-[48vh] w-auto h-auto object-contain"
+                />
+              </div>
+            </div>
+
+            {/* Layer 4: XP Summary + Continue / Skip to Stats */}
+            <div
+              key={`perfect-xp-${animInstanceKey}`}
+              className="relative z-10 mt-3.5 sm:mt-5 flex flex-col items-center gap-3"
+            >
+              <div className="inline-flex items-center gap-2.5 px-5 py-2 rounded-xl bg-slate-900/90 border border-cyan-300/45 shadow-[0_0_24px_rgba(56,189,248,0.28)] text-sm sm:text-base font-extrabold tracking-wide text-slate-100 tabular-nums">
+                <span className="text-cyan-300">
+                  {xp > 0 ? `+${xp} XP` : 'PERFECT CLEAR'}
+                </span>
+                {totalXp !== undefined && (
+                  <>
+                    <span className="text-slate-500">|</span>
+                    <span className="text-amber-200">Total: {totalXp.toLocaleString()} XP</span>
+                  </>
+                )}
+              </div>
+
+              <button
+                onClick={onClose}
+                className={`pointer-events-auto min-h-[44px] px-6 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold uppercase tracking-widest text-xs sm:text-sm border border-cyan-300/45 backdrop-blur-sm transition-all active:scale-95 flex items-center gap-2 whitespace-nowrap ${
+                  isMediaReady ? 'anim-rank-btn' : ''
+                }`}
+              >
+                <span>Skip to Stats</span>
+                <FastForward size={15} />
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    if (isGenkidamaTheme && rankDef) {
+      return (
+        <div
+          className="fixed inset-0 z-[60] flex flex-col items-center justify-center bg-[#020817]/95 p-4 overflow-hidden anim-reward-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Genkidama rank up reward notification"
+        >
+          {/* Exclusive Genkidama Celestial Azure Sphere, Beam & Shockwave Rings */}
+          <div
+            className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden"
+            aria-hidden="true"
+          >
+            <div
+              className="absolute inset-0"
+              style={{
+                background:
+                  'radial-gradient(circle at 50% 46%, rgba(186,230,253,0.34) 0%, rgba(56,189,248,0.28) 26%, rgba(37,99,235,0.22) 48%, rgba(30,58,138,0.16) 68%, transparent 86%)',
+              }}
+            />
+            <div
+              className="absolute w-[420px] h-[420px] sm:w-[560px] sm:h-[560px] rounded-full blur-2xl anim-genkidama-core"
+              style={{
+                background:
+                  'radial-gradient(circle, rgba(224,242,254,0.42) 0%, rgba(56,189,248,0.34) 38%, rgba(37,99,235,0.14) 68%, transparent 78%)',
+              }}
+            />
+            <div
+              className="absolute inset-y-0 w-44 sm:w-72 blur-2xl anim-genkidama-beam"
+              style={{
+                background:
+                  'linear-gradient(180deg, rgba(125,211,252,0.14) 0%, rgba(56,189,248,0.34) 50%, rgba(37,99,235,0.18) 100%)',
+              }}
+            />
+            <div
+              className={`absolute w-72 h-72 sm:w-96 sm:h-96 rounded-full border-2 border-cyan-300/75 shadow-[0_0_24px_rgba(56,189,248,0.45)] ${
+                isMediaReady ? 'anim-genkidama-ring-a' : 'opacity-0'
+              }`}
+            />
+          </div>
+
+          {/* Layer 1A: 24 Gathering Planetary Spirit-Energy Orbs */}
+          <div className="pointer-events-none absolute inset-0 overflow-hidden z-[1]" aria-hidden="true">
+            {GENKIDAMA_ENERGY_ORBS.map((orb) => (
+              <span
+                key={`gk-orb-${orb.id}`}
+                className={`block absolute rounded-full anim-genkidama-orb ${orb.color}`}
+                style={
+                  {
+                    left: orb.left,
+                    top: orb.top,
+                    width: orb.size,
+                    height: orb.size,
+                    '--gk-tx': orb.tx,
+                    '--gk-ty': orb.ty,
+                    animationDuration: orb.duration,
+                    animationDelay: orb.delay,
+                  } as React.CSSProperties
+                }
+              />
+            ))}
+          </div>
+
+          {/* Layer 1B: 22 Ascending Azure Ki Sparks */}
+          <div className="pointer-events-none absolute inset-0 overflow-hidden z-[1]" aria-hidden="true">
+            {GENKIDAMA_KI_SPARKS.map((spark) => (
+              <span
+                key={`gk-spark-${spark.id}`}
+                className={`block absolute -bottom-[4vh] rounded-full anim-genkidama-spark ${spark.color}`}
+                style={
+                  {
+                    left: spark.left,
+                    width: spark.width,
+                    height: spark.height,
+                    '--gk-drift': spark.drift,
+                    animationDuration: spark.duration,
+                    animationDelay: spark.delay,
+                  } as React.CSSProperties
+                }
+              />
+            ))}
+          </div>
+
+          <PendingMediaSpinner show={!isMediaReady} />
+
+          <div
+            className={`relative z-10 w-full flex flex-col items-center justify-center ${
+              isMediaReady ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+            }`}
+          >
+            {/* Layer 2: Spirit-Bomb Rank Crest + Azure Ascension Title */}
+            <div
+              key={`genkidama-title-${animInstanceKey}`}
+              className={`relative z-10 text-center max-w-3xl w-full px-2 mb-4 sm:mb-6 flex flex-col items-center ${
+                isMediaReady ? 'anim-rank-text-entry' : ''
+              }`}
+            >
+              <div className="anim-genkidama-text-idle flex flex-col items-center">
+                <div className="relative mb-2.5 flex items-center justify-center">
+                  <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl overflow-hidden bg-slate-950 p-0.5 border-2 border-cyan-300 shadow-[0_0_32px_rgba(56,189,248,0.68)] flex items-center justify-center">
+                    {!crestImgFailed ? (
+                      <img
+                        src={rankDef.img}
+                        alt={rankDef.name}
+                        referrerPolicy="no-referrer"
+                        onError={() => setCrestImgFailed(true)}
+                        className="w-full h-full rounded-xl object-cover"
+                      />
+                    ) : (
+                      <Crown size={26} className="text-cyan-300" />
+                    )}
+                  </div>
+                  <div
+                    className="absolute -top-2 -right-2 w-7 h-7 rounded-full bg-cyan-400 text-slate-950 border-2 border-slate-950 shadow-[0_0_14px_rgba(56,189,248,0.8)] flex items-center justify-center"
+                    aria-hidden="true"
+                  >
+                    <Crown size={14} strokeWidth={2.6} />
+                  </div>
+                </div>
+
+                <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-black uppercase tracking-[0.28em] text-cyan-300 mb-1">
+                  <Sparkles size={13} className="text-sky-200" />
+                  <span>GENKIDAMA • RANK ASCENSION</span>
+                  <Sparkles size={13} className="text-sky-200" />
+                </span>
+                <h2 className="text-4xl sm:text-6xl font-black uppercase tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-white via-cyan-300 to-blue-500 leading-none">
+                  {rankDef.name}
+                </h2>
+              </div>
+            </div>
+
+            {/* Layer 3: Genkidama GIF Stage */}
+            <div
+              key={`genkidama-gif-${animInstanceKey}`}
+              className={`relative z-10 ${isMediaReady ? 'anim-rank-gif-entry' : ''}`}
+            >
+              <div className="rounded-xl overflow-hidden border-2 border-cyan-300/85 bg-slate-950 anim-genkidama-frame">
+                <RewardMediaStage
+                  gifUrl={resolvedMediaSrc}
+                  fallbackSrc={fallbackMediaSrc}
+                  isVideo={isCurrentVideo}
+                  alt="Genkidama Rank Up Reward"
+                  enableSound={enableSound}
+                  volumePercent={volumePercent}
+                  onMediaReady={handleMediaReady}
+                  className="block max-w-[85vw] max-h-[48vh] w-auto h-auto object-contain"
+                />
+                {showTimerBar && (
+                  <div className="w-full h-1.5 bg-slate-900 overflow-hidden" aria-hidden="true">
+                    <div
+                      className={`h-full bg-gradient-to-r from-cyan-300 via-sky-400 to-blue-600 ${
+                        isMediaReady ? 'animate-reward-countdown' : 'opacity-60'
+                      }`}
+                      style={isMediaReady ? { animationDuration: `${rewardDurationMs}ms` } : undefined}
+                    />
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Layer 4: XP Summary Card + Skip */}
+            <div
+              key={`genkidama-xp-${animInstanceKey}`}
+              className="relative z-10 mt-4 sm:mt-6 flex flex-col items-center gap-3.5"
+            >
+              <div className={isMediaReady ? 'anim-rank-text-entry' : ''}>
+                <div className="anim-genkidama-text-idle inline-flex items-center gap-2.5 px-5 py-2.5 rounded-xl bg-slate-950/90 border border-cyan-400/60 shadow-[0_0_26px_rgba(56,189,248,0.35)] text-sm sm:text-base font-extrabold tracking-wide text-slate-100 tabular-nums">
+                  <span className="text-cyan-300">
+                    {xp > 0 ? `+${xp} XP` : 'BOARD COMPLETE'}
+                  </span>
+                  {totalXp !== undefined && (
+                    <>
+                      <span className="text-slate-600">|</span>
+                      <span className="text-sky-100">
+                        Total: {totalXp.toLocaleString()} XP
+                      </span>
+                    </>
+                  )}
+                </div>
+              </div>
+
+              <button
+                onClick={onClose}
+                className={`pointer-events-auto min-h-[44px] px-6 py-2.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 text-white font-bold uppercase tracking-widest text-xs sm:text-sm border border-cyan-300/50 backdrop-blur-sm transition-all active:scale-95 flex items-center gap-2 whitespace-nowrap ${
+                  isMediaReady ? 'anim-rank-btn' : ''
+                }`}
+              >
+                <span>Skip Reward</span>
+                <FastForward size={15} />
+              </button>
+            </div>
           </div>
         </div>
       );
@@ -1230,8 +1650,16 @@ const RewardOverlay: React.FC<RewardOverlayProps> = React.memo(
                   'radial-gradient(circle at 50% 48%, rgba(245,158,11,0.24), rgba(185,28,28,0.16) 38%, transparent 72%)',
               }}
             />
-            <div className="w-72 h-72 sm:w-96 sm:h-96 rounded-full border-2 border-amber-400/60 anim-rank-shockwave" />
-            <div className="absolute w-72 h-72 sm:w-96 sm:h-96 rounded-full border-2 border-red-500/45 anim-rank-shockwave-delayed" />
+            <div
+              className={`w-72 h-72 sm:w-96 sm:h-96 rounded-full border-2 border-amber-400/60 ${
+                isMediaReady ? 'anim-rank-shockwave' : 'opacity-0'
+              }`}
+            />
+            <div
+              className={`absolute w-72 h-72 sm:w-96 sm:h-96 rounded-full border-2 border-red-500/45 ${
+                isMediaReady ? 'anim-rank-shockwave-delayed' : 'opacity-0'
+              }`}
+            />
           </div>
 
           {/* Layer 1: 24 Ascending Energy Sparks */}
@@ -1254,104 +1682,112 @@ const RewardOverlay: React.FC<RewardOverlayProps> = React.memo(
             ))}
           </div>
 
-          {/* Layer 2: Rank Crest + Impact Title */}
-          <div
-            key={`rank-title-${animInstanceKey}`}
-            className="relative z-10 text-center max-w-3xl w-full px-2 mb-4 sm:mb-6 flex flex-col items-center anim-rank-text-entry"
-          >
-            <div className="anim-rank-text-idle flex flex-col items-center">
-              <div className="relative mb-2.5 flex items-center justify-center">
-                <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl overflow-hidden bg-slate-900 p-0.5 border-2 border-amber-400 shadow-[0_0_28px_rgba(245,158,11,0.5)] flex items-center justify-center">
-                  {!crestImgFailed ? (
-                    <img
-                      src={rankDef.img}
-                      alt={rankDef.name}
-                      referrerPolicy="no-referrer"
-                      onError={() => setCrestImgFailed(true)}
-                      className="w-full h-full rounded-xl object-cover"
-                    />
-                  ) : (
-                    <Crown size={26} className="text-amber-400" />
-                  )}
-                </div>
-                <div
-                  className="absolute -top-2 -right-2 w-7 h-7 rounded-full bg-amber-400 text-slate-950 border-2 border-slate-950 shadow-md flex items-center justify-center"
-                  aria-hidden="true"
-                >
-                  <Crown size={14} strokeWidth={2.6} />
-                </div>
-              </div>
+          <PendingMediaSpinner show={!isMediaReady} />
 
-              <span className="text-xs sm:text-sm font-black uppercase tracking-[0.28em] text-amber-300 mb-1">
-                RANK ASCENSION
-              </span>
-              <h2 className="text-4xl sm:text-6xl font-black uppercase tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-amber-400 to-red-400 leading-none">
-                {rankDef.name}
-              </h2>
-            </div>
-          </div>
-
-          {/* Layer 3: Heroic 3D GIF Stage */}
           <div
-            key={`rank-gif-${animInstanceKey}`}
-            className="relative z-10 anim-rank-gif-entry"
+            className={`relative z-10 w-full flex flex-col items-center justify-center ${
+              isMediaReady ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+            }`}
           >
-            <div className="rounded-xl overflow-hidden border-2 border-amber-400/80 bg-slate-950 anim-rank-gif-pulse">
-              {gifUrl &&
-                (isVideoMedia(gifUrl) ? (
-                  <RewardVideo
-                    src={gifUrl}
-                    enableSound={enableSound}
-                    volumePercent={volumePercent}
-                    className="block max-w-[85vw] max-h-[48vh] w-auto h-auto object-contain"
-                  />
-                ) : (
-                  <img
-                    src={gifUrl}
-                    alt="Rank Up Reward"
-                    referrerPolicy="no-referrer"
-                    className="block max-w-[85vw] max-h-[48vh] w-auto h-auto object-contain"
-                  />
-                ))}
-              {showTimerBar && (
-                <div className="w-full h-1.5 bg-slate-800 overflow-hidden" aria-hidden="true">
+            {/* Layer 2: Rank Crest + Impact Title */}
+            <div
+              key={`rank-title-${animInstanceKey}`}
+              className={`relative z-10 text-center max-w-3xl w-full px-2 mb-4 sm:mb-6 flex flex-col items-center ${
+                isMediaReady ? 'anim-rank-text-entry' : ''
+              }`}
+            >
+              <div className="anim-rank-text-idle flex flex-col items-center">
+                <div className="relative mb-2.5 flex items-center justify-center">
+                  <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl overflow-hidden bg-slate-900 p-0.5 border-2 border-amber-400 shadow-[0_0_28px_rgba(245,158,11,0.5)] flex items-center justify-center">
+                    {!crestImgFailed ? (
+                      <img
+                        src={rankDef.img}
+                        alt={rankDef.name}
+                        referrerPolicy="no-referrer"
+                        onError={() => setCrestImgFailed(true)}
+                        className="w-full h-full rounded-xl object-cover"
+                      />
+                    ) : (
+                      <Crown size={26} className="text-amber-400" />
+                    )}
+                  </div>
                   <div
-                    className="h-full animate-reward-countdown bg-gradient-to-r from-amber-400 via-red-500 to-amber-300"
-                    style={{ animationDuration: `${rewardDurationMs}ms` }}
-                  />
+                    className="absolute -top-2 -right-2 w-7 h-7 rounded-full bg-amber-400 text-slate-950 border-2 border-slate-950 shadow-md flex items-center justify-center"
+                    aria-hidden="true"
+                  >
+                    <Crown size={14} strokeWidth={2.6} />
+                  </div>
                 </div>
-              )}
-            </div>
-          </div>
 
-          {/* Layer 4: XP Summary Card + Skip */}
-          <div
-            key={`rank-xp-${animInstanceKey}`}
-            className="relative z-10 mt-4 sm:mt-6 flex flex-col items-center gap-3.5"
-          >
-            <div className="anim-rank-text-entry">
-              <div className="anim-rank-text-idle inline-flex items-center gap-2.5 px-5 py-2.5 rounded-xl bg-slate-900/90 border border-amber-400/55 shadow-[0_0_24px_rgba(245,158,11,0.3)] text-sm sm:text-base font-extrabold tracking-wide text-slate-100 tabular-nums">
-                <span className="text-amber-300">
-                  {xp > 0 ? `+${xp} XP` : 'BOARD COMPLETE'}
+                <span className="text-xs sm:text-sm font-black uppercase tracking-[0.28em] text-amber-300 mb-1">
+                  RANK ASCENSION
                 </span>
-                {totalXp !== undefined && (
-                  <>
-                    <span className="text-slate-500">|</span>
-                    <span className="text-slate-200">
-                      Total: {totalXp.toLocaleString()} XP
-                    </span>
-                  </>
+                <h2 className="text-4xl sm:text-6xl font-black uppercase tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-amber-400 to-red-400 leading-none">
+                  {rankDef.name}
+                </h2>
+              </div>
+            </div>
+
+            {/* Layer 3: Heroic 3D GIF Stage */}
+            <div
+              key={`rank-gif-${animInstanceKey}`}
+              className={`relative z-10 ${isMediaReady ? 'anim-rank-gif-entry' : ''}`}
+            >
+              <div className="rounded-xl overflow-hidden border-2 border-amber-400/80 bg-slate-950 anim-rank-gif-pulse">
+                <RewardMediaStage
+                  gifUrl={resolvedMediaSrc}
+                  fallbackSrc={fallbackMediaSrc}
+                  isVideo={isCurrentVideo}
+                  alt="Rank Up Reward"
+                  enableSound={enableSound}
+                  volumePercent={volumePercent}
+                  onMediaReady={handleMediaReady}
+                  className="block max-w-[85vw] max-h-[48vh] w-auto h-auto object-contain"
+                />
+                {showTimerBar && (
+                  <div className="w-full h-1.5 bg-slate-800 overflow-hidden" aria-hidden="true">
+                    <div
+                      className={`h-full bg-gradient-to-r from-amber-400 via-red-500 to-amber-300 ${
+                        isMediaReady ? 'animate-reward-countdown' : 'opacity-60'
+                      }`}
+                      style={isMediaReady ? { animationDuration: `${rewardDurationMs}ms` } : undefined}
+                    />
+                  </div>
                 )}
               </div>
             </div>
 
-            <button
-              onClick={onClose}
-              className="pointer-events-auto min-h-[44px] px-6 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold uppercase tracking-widest text-xs sm:text-sm border border-amber-400/40 backdrop-blur-sm transition-all active:scale-95 flex items-center gap-2 whitespace-nowrap anim-rank-btn"
+            {/* Layer 4: XP Summary Card + Skip */}
+            <div
+              key={`rank-xp-${animInstanceKey}`}
+              className="relative z-10 mt-4 sm:mt-6 flex flex-col items-center gap-3.5"
             >
-              <span>Skip Reward</span>
-              <FastForward size={15} />
-            </button>
+              <div className={isMediaReady ? 'anim-rank-text-entry' : ''}>
+                <div className="anim-rank-text-idle inline-flex items-center gap-2.5 px-5 py-2.5 rounded-xl bg-slate-900/90 border border-amber-400/55 shadow-[0_0_24px_rgba(245,158,11,0.3)] text-sm sm:text-base font-extrabold tracking-wide text-slate-100 tabular-nums">
+                  <span className="text-amber-300">
+                    {xp > 0 ? `+${xp} XP` : 'BOARD COMPLETE'}
+                  </span>
+                  {totalXp !== undefined && (
+                    <>
+                      <span className="text-slate-500">|</span>
+                      <span className="text-slate-200">
+                        Total: {totalXp.toLocaleString()} XP
+                      </span>
+                    </>
+                  )}
+                </div>
+              </div>
+
+              <button
+                onClick={onClose}
+                className={`pointer-events-auto min-h-[44px] px-6 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold uppercase tracking-widest text-xs sm:text-sm border border-amber-400/40 backdrop-blur-sm transition-all active:scale-95 flex items-center gap-2 whitespace-nowrap ${
+                  isMediaReady ? 'anim-rank-btn' : ''
+                }`}
+              >
+                <span>Skip Reward</span>
+                <FastForward size={15} />
+              </button>
+            </div>
           </div>
         </div>
       );
@@ -1378,88 +1814,96 @@ const RewardOverlay: React.FC<RewardOverlayProps> = React.memo(
           <NormalParticlesLayer variant={theme.particleVariant} />
         </div>
 
-        {/* Layer 2: Upper Motivational Title (Entry + Continuous Preset Loop) */}
-        <div
-          key={`normal-title-${animInstanceKey}`}
-          className={`relative z-10 text-center max-w-3xl w-full px-3 mb-4 sm:mb-6 ${theme.textEntryClass}`}
-        >
-          <div className={theme.textIdleClass}>
-            <h2
-              className={`text-3xl sm:text-5xl font-black uppercase tracking-tight text-transparent bg-clip-text bg-gradient-to-r ${theme.titleGradient} ${theme.titleGlow} leading-tight`}
-            >
-              {quote}
-            </h2>
-          </div>
-        </div>
+        <PendingMediaSpinner show={!isMediaReady} />
 
-        {/* Layer 3: Central GIF Stage */}
         <div
-          key={`normal-gif-${animInstanceKey}`}
-          className={`relative z-10 ${theme.gifEntryClass}`}
+          className={`relative z-10 w-full flex flex-col items-center justify-center ${
+            isMediaReady ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+          }`}
         >
-          <div className={theme.gifIdleClass}>
-            <div className={`rounded-xl overflow-hidden border-2 bg-slate-950 ${theme.gifFrameClass}`}>
-              {gifUrl &&
-                (isVideoMedia(gifUrl) ? (
-                  <RewardVideo
-                    src={gifUrl}
-                    enableSound={enableSound}
-                    volumePercent={volumePercent}
-                    className="block max-w-[85vw] max-h-[50vh] w-auto h-auto object-contain"
-                  />
-                ) : (
-                  <img
-                    src={gifUrl}
-                    alt="Reward"
-                    referrerPolicy="no-referrer"
-                    className="block max-w-[85vw] max-h-[50vh] w-auto h-auto object-contain"
-                  />
-                ))}
-              {showTimerBar && (
-                <div className="w-full h-1.5 bg-slate-800 overflow-hidden" aria-hidden="true">
-                  <div
-                    className={`h-full animate-reward-countdown bg-gradient-to-r ${theme.countdownClass}`}
-                    style={{ animationDuration: `${rewardDurationMs}ms` }}
-                  />
-                </div>
-              )}
+          {/* Layer 2: Upper Motivational Title (Entry + Continuous Preset Loop) */}
+          <div
+            key={`normal-title-${animInstanceKey}`}
+            className={`relative z-10 text-center max-w-3xl w-full px-3 mb-4 sm:mb-6 ${
+              isMediaReady ? theme.textEntryClass : ''
+            }`}
+          >
+            <div className={theme.textIdleClass}>
+              <h2
+                className={`text-3xl sm:text-5xl font-black uppercase tracking-tight text-transparent bg-clip-text bg-gradient-to-r ${theme.titleGradient} ${theme.titleGlow} leading-tight`}
+              >
+                {quote}
+              </h2>
             </div>
           </div>
-        </div>
 
-        {/* Layer 4: Lower XP Card (Shares Active Preset Text Choreography) + Skip */}
-        <div
-          key={`normal-xp-${animInstanceKey}`}
-          className="relative z-10 mt-4 sm:mt-6 flex flex-col items-center gap-3.5"
-        >
-          <div className={theme.textEntryClass}>
-            <div className={theme.textIdleClass}>
-              <div
-                className={`inline-flex items-center gap-2.5 px-5 py-2.5 rounded-xl border backdrop-blur-sm text-sm sm:text-base font-extrabold tracking-wide text-slate-100 tabular-nums ${theme.xpCardClass}`}
-              >
-                <Flame size={17} className={`${theme.xpBadgeColor} shrink-0`} />
-                <span className={theme.xpBadgeColor}>
-                  {xp > 0 ? `+${xp} XP` : 'BOARD COMPLETE'}
-                </span>
-                {totalXp !== undefined && (
-                  <>
-                    <span className="text-slate-500">|</span>
-                    <span className="text-slate-200">
-                      Total: {totalXp.toLocaleString()} XP
-                    </span>
-                  </>
+          {/* Layer 3: Central GIF Stage */}
+          <div
+            key={`normal-gif-${animInstanceKey}`}
+            className={`relative z-10 ${isMediaReady ? theme.gifEntryClass : ''}`}
+          >
+            <div className={theme.gifIdleClass}>
+              <div className={`rounded-xl overflow-hidden border-2 bg-slate-950 ${theme.gifFrameClass}`}>
+                <RewardMediaStage
+                  gifUrl={resolvedMediaSrc}
+                  fallbackSrc={fallbackMediaSrc}
+                  isVideo={isCurrentVideo}
+                  alt="Reward"
+                  enableSound={enableSound}
+                  volumePercent={volumePercent}
+                  onMediaReady={handleMediaReady}
+                  className="block max-w-[85vw] max-h-[50vh] w-auto h-auto object-contain"
+                />
+                {showTimerBar && (
+                  <div className="w-full h-1.5 bg-slate-800 overflow-hidden" aria-hidden="true">
+                    <div
+                      className={`h-full bg-gradient-to-r ${theme.countdownClass} ${
+                        isMediaReady ? 'animate-reward-countdown' : 'opacity-60'
+                      }`}
+                      style={isMediaReady ? { animationDuration: `${rewardDurationMs}ms` } : undefined}
+                    />
+                  </div>
                 )}
               </div>
             </div>
           </div>
 
-          <button
-            onClick={onClose}
-            className="pointer-events-auto min-h-[44px] px-6 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold uppercase tracking-widest text-xs sm:text-sm border border-white/20 backdrop-blur-sm transition-all active:scale-95 flex items-center gap-2 whitespace-nowrap anim-rank-btn"
+          {/* Layer 4: Lower XP Card (Shares Active Preset Text Choreography) + Skip */}
+          <div
+            key={`normal-xp-${animInstanceKey}`}
+            className="relative z-10 mt-4 sm:mt-6 flex flex-col items-center gap-3.5"
           >
-            <span>Skip Reward</span>
-            <FastForward size={15} />
-          </button>
+            <div className={isMediaReady ? theme.textEntryClass : ''}>
+              <div className={theme.textIdleClass}>
+                <div
+                  className={`inline-flex items-center gap-2.5 px-5 py-2.5 rounded-xl border backdrop-blur-sm text-sm sm:text-base font-extrabold tracking-wide text-slate-100 tabular-nums ${theme.xpCardClass}`}
+                >
+                  <Flame size={17} className={`${theme.xpBadgeColor} shrink-0`} />
+                  <span className={theme.xpBadgeColor}>
+                    {xp > 0 ? `+${xp} XP` : 'BOARD COMPLETE'}
+                  </span>
+                  {totalXp !== undefined && (
+                    <>
+                      <span className="text-slate-500">|</span>
+                      <span className="text-slate-200">
+                        Total: {totalXp.toLocaleString()} XP
+                      </span>
+                    </>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <button
+              onClick={onClose}
+              className={`pointer-events-auto min-h-[44px] px-6 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold uppercase tracking-widest text-xs sm:text-sm border border-white/20 backdrop-blur-sm transition-all active:scale-95 flex items-center gap-2 whitespace-nowrap ${
+                isMediaReady ? 'anim-rank-btn' : ''
+              }`}
+            >
+              <span>Skip Reward</span>
+              <FastForward size={15} />
+            </button>
+          </div>
         </div>
       </div>
     );
