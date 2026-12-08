@@ -809,8 +809,14 @@ export const INITIAL_REWARD_GIFS: string[] = [
   "https://media1.giphy.com/media/v1.Y2lkPTc5MGI3NjExbHI4cXk3c3ZoYzJ2d2t4ZjVlaWI2dDJwc3ZqcjFybzV5d29mdWdoaiZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/cFkf2d0LDQtKBeUbx8/giphy.gif",
   "https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExeDNwanZmajNocGhvbTE1aXowbHhvZGRidzV0MXZ5bXk1bW0wODUxNSZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/Zz9Sg75B8D1MKtAQDJ/giphy.gif",
   "https://media3.giphy.com/media/v1.Y2lkPTc5MGI3NjExcXBtYnZwdTV1d3lhc3ZlcGZpdmFtcWY4em03ejZrd2NieXp3bTZqNiZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/sFnYrRMFNeWWzSuFtE/giphy.gif"
-  
 ];
+
+export const REMOVED_REWARD_GIF_PATTERNS: readonly string[] = [
+  "l2RnI38InrsXbqDe0",
+];
+
+export const isRemovedRewardGif = (url: string): boolean =>
+  REMOVED_REWARD_GIF_PATTERNS.some((pattern) => url.includes(pattern));
 
 // --- PER-DIFFICULTY RANK-UP RULES ---
 // Max rank achievable per difficulty:

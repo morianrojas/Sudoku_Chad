@@ -636,23 +636,21 @@ const SURRENDER_EMERALD_SPARKS = Array.from({ length: 30 }, (_, i) => {
   };
 });
 
-// Exclusive 24 Converging Spirit-Bomb Energy Orbs + 22 Ascending Azure Ki Sparks for Genkidama
-const GENKIDAMA_ENERGY_ORBS = Array.from({ length: 24 }, (_, i) => {
-  const angle = (i / 24) * Math.PI * 2;
-  const radiusVw = 36 + (i % 3) * 8;
-  const radiusVh = 36 + ((i + 1) % 3) * 8;
-  const startOffsetX = Math.cos(angle) * radiusVw;
-  const startOffsetY = Math.sin(angle) * radiusVh;
+// Exclusive 26 Edge-to-Center Black-Hole Orbs + 28 Radial Inward Azure Ki Streaks for Genkidama
+const GENKIDAMA_ENERGY_ORBS = Array.from({ length: 26 }, (_, i) => {
+  const angleDeg = (i / 26) * 360 + ((i % 3) - 1) * 5;
+  const radius = 44 + (i % 4) * 6;
   const size = 6 + (i % 4) * 2;
+  const swirl = (i % 2 === 0 ? 1 : -1) * (14 + (i % 4) * 5);
   return {
     id: i,
-    left: `calc(50% + ${startOffsetX.toFixed(1)}vw)`,
-    top: `calc(48% + ${startOffsetY.toFixed(1)}vh)`,
-    tx: `${(-startOffsetX * 0.88).toFixed(1)}vw`,
-    ty: `${(-startOffsetY * 0.88).toFixed(1)}vh`,
+    angle: `${angleDeg.toFixed(1)}deg`,
+    radius: `${radius}vmax`,
+    swirl: `${swirl}deg`,
     size: `${size}px`,
-    duration: `${1.55 + (i % 5) * 0.24}s`,
-    delay: `${-((i % 8) * 0.22)}s`,
+    offset: `${-(size / 2)}px`,
+    duration: `${1.8 + (i % 5) * 0.26}s`,
+    delay: `${-((i % 9) * 0.24)}s`,
     color:
       i % 4 === 0
         ? 'bg-cyan-300 shadow-[0_0_16px_rgba(103,232,249,0.98)]'
@@ -664,23 +662,33 @@ const GENKIDAMA_ENERGY_ORBS = Array.from({ length: 24 }, (_, i) => {
   };
 });
 
-const GENKIDAMA_KI_SPARKS = Array.from({ length: 22 }, (_, i) => ({
-  id: i,
-  left: `${3 + ((i * 4.4) % 94)}%`,
-  width: `${3 + (i % 3)}px`,
-  height: `${13 + (i % 4) * 3}px`,
-  drift: `${(i % 2 === 0 ? 1 : -1) * (10 + (i % 5) * 6)}px`,
-  duration: `${1.35 + (i % 6) * 0.18}s`,
-  delay: `${-((i % 8) * 0.2)}s`,
-  color:
-    i % 4 === 0
-      ? 'bg-cyan-300 shadow-[0_0_14px_rgba(103,232,249,0.98)]'
-      : i % 4 === 1
-        ? 'bg-sky-400 shadow-[0_0_14px_rgba(56,189,248,0.98)]'
-        : i % 4 === 2
-          ? 'bg-blue-500 shadow-[0_0_14px_rgba(59,130,246,0.95)]'
-          : 'bg-sky-100 shadow-[0_0_12px_rgba(224,242,254,0.95)]',
-}));
+const GENKIDAMA_KI_SPARKS = Array.from({ length: 28 }, (_, i) => {
+  const angleDeg = (i / 28) * 360 + 6.4;
+  const radius = 48 + (i % 4) * 5.5;
+  const width = 16 + (i % 4) * 4;
+  const height = 2.5 + (i % 3) * 0.75;
+  const swirl = (i % 2 === 0 ? 1 : -1) * (18 + (i % 4) * 6);
+  return {
+    id: i,
+    angle: `${angleDeg.toFixed(1)}deg`,
+    radius: `${radius}vmax`,
+    swirl: `${swirl}deg`,
+    width: `${width}px`,
+    height: `${height}px`,
+    offsetX: `${-(width / 2)}px`,
+    offsetY: `${-(height / 2)}px`,
+    duration: `${1.45 + (i % 6) * 0.21}s`,
+    delay: `${-((i % 10) * 0.2)}s`,
+    color:
+      i % 4 === 0
+        ? 'bg-cyan-300 shadow-[0_0_14px_rgba(103,232,249,0.98)]'
+        : i % 4 === 1
+          ? 'bg-sky-400 shadow-[0_0_14px_rgba(56,189,248,0.98)]'
+          : i % 4 === 2
+            ? 'bg-blue-500 shadow-[0_0_14px_rgba(59,130,246,0.95)]'
+            : 'bg-sky-100 shadow-[0_0_12px_rgba(224,242,254,0.95)]',
+  };
+});
 
 const NormalParticlesLayer: React.FC<{ variant: ParticleVariant }> = React.memo(({ variant }) => {
   switch (variant) {
@@ -1475,20 +1483,21 @@ const RewardOverlay: React.FC<RewardOverlayProps> = React.memo(
             />
           </div>
 
-          {/* Layer 1A: 24 Gathering Planetary Spirit-Energy Orbs */}
+          {/* Layer 1A: 26 Black-Hole Converging Spirit-Energy Orbs */}
           <div className="pointer-events-none absolute inset-0 overflow-hidden z-[1]" aria-hidden="true">
             {GENKIDAMA_ENERGY_ORBS.map((orb) => (
               <span
                 key={`gk-orb-${orb.id}`}
-                className={`block absolute rounded-full anim-genkidama-orb ${orb.color}`}
+                className={`block absolute left-1/2 top-[48%] rounded-full anim-genkidama-orb ${orb.color}`}
                 style={
                   {
-                    left: orb.left,
-                    top: orb.top,
                     width: orb.size,
                     height: orb.size,
-                    '--gk-tx': orb.tx,
-                    '--gk-ty': orb.ty,
+                    marginLeft: orb.offset,
+                    marginTop: orb.offset,
+                    '--gk-angle': orb.angle,
+                    '--gk-radius': orb.radius,
+                    '--gk-swirl': orb.swirl,
                     animationDuration: orb.duration,
                     animationDelay: orb.delay,
                   } as React.CSSProperties
@@ -1497,18 +1506,21 @@ const RewardOverlay: React.FC<RewardOverlayProps> = React.memo(
             ))}
           </div>
 
-          {/* Layer 1B: 22 Ascending Azure Ki Sparks */}
+          {/* Layer 1B: 28 Edge-to-Center Black-Hole Absorbed Azure Ki Streaks */}
           <div className="pointer-events-none absolute inset-0 overflow-hidden z-[1]" aria-hidden="true">
             {GENKIDAMA_KI_SPARKS.map((spark) => (
               <span
                 key={`gk-spark-${spark.id}`}
-                className={`block absolute -bottom-[4vh] rounded-full anim-genkidama-spark ${spark.color}`}
+                className={`block absolute left-1/2 top-[48%] rounded-full anim-genkidama-spark ${spark.color}`}
                 style={
                   {
-                    left: spark.left,
                     width: spark.width,
                     height: spark.height,
-                    '--gk-drift': spark.drift,
+                    marginLeft: spark.offsetX,
+                    marginTop: spark.offsetY,
+                    '--gk-angle': spark.angle,
+                    '--gk-radius': spark.radius,
+                    '--gk-swirl': spark.swirl,
                     animationDuration: spark.duration,
                     animationDelay: spark.delay,
                   } as React.CSSProperties

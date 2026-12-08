@@ -47,6 +47,7 @@ import {
   SOUND_URL_MIGRATIONS,
   INITIAL_REWARD_SOUNDS,
   INITIAL_REWARD_GIFS,
+  isRemovedRewardGif,
   MAX_MISTAKES_FOR_MAX_RANK,
   MAX_RANK_INDEX_BY_DIFFICULTY,
   getRankIndexForScore,
@@ -307,15 +308,19 @@ const mergeSavedRewardUrls = (
   savedList: string[] | undefined,
   savedKnownDefaults: string[] | undefined,
   currentDefaults: string[],
-  migrations?: Record<string, string>
+  migrations?: Record<string, string>,
+  shouldRemove?: (url: string) => boolean
 ): string[] => {
-  if (!Array.isArray(savedList)) return [...currentDefaults];
+  const isRemoved = (url: string): boolean => Boolean(shouldRemove && shouldRemove(url));
+  if (!Array.isArray(savedList)) {
+    return currentDefaults.filter((u) => !isRemoved(u));
+  }
   const migrate = (url: string): string => (migrations && migrations[url]) || url;
   const migratedList: string[] = [];
   const migratedSeen = new Set<string>();
   for (const rawUrl of savedList) {
     const url = migrate(rawUrl);
-    if (!migratedSeen.has(url)) {
+    if (!isRemoved(url) && !migratedSeen.has(url)) {
       migratedSeen.add(url);
       migratedList.push(url);
     }
@@ -323,7 +328,7 @@ const mergeSavedRewardUrls = (
   if (!Array.isArray(savedKnownDefaults)) return migratedList;
   const knownSet = new Set(savedKnownDefaults.map(migrate));
   const newlyAddedDefaults = currentDefaults.filter(
-    (u) => !knownSet.has(u) && !migratedSeen.has(u)
+    (u) => !isRemoved(u) && !knownSet.has(u) && !migratedSeen.has(u)
   );
   return newlyAddedDefaults.length > 0 ? [...migratedList, ...newlyAddedDefaults] : migratedList;
 };
@@ -382,7 +387,9 @@ const App: React.FC = () => {
     mergeSavedRewardUrls(
       initialSavedProfile?.gifList,
       initialSavedProfile?.knownDefaultGifs,
-      INITIAL_REWARD_GIFS
+      INITIAL_REWARD_GIFS,
+      undefined,
+      isRemovedRewardGif
     )
   );
   const [soundList, setSoundList] = useState<string[]>(() =>
@@ -396,7 +403,9 @@ const App: React.FC = () => {
   const [disabledGifs, setDisabledGifs] = useState<Set<string>>(
     () =>
       new Set(
-        Array.isArray(initialSavedProfile?.disabledGifs) ? initialSavedProfile.disabledGifs : []
+        Array.isArray(initialSavedProfile?.disabledGifs)
+          ? initialSavedProfile.disabledGifs.filter((u) => !isRemovedRewardGif(u))
+          : []
       )
   );
   const [disabledSounds, setDisabledSounds] = useState<Set<string>>(
@@ -440,7 +449,10 @@ const App: React.FC = () => {
   const currentGifRef = useRef<string>('');
   currentGifRef.current = currentGif;
   const [lastPlayedGif, setLastPlayedGif] = useState<string>(() =>
-    typeof initialSavedProfile?.lastPlayedGif === 'string' ? initialSavedProfile.lastPlayedGif : ''
+    typeof initialSavedProfile?.lastPlayedGif === 'string' &&
+    !isRemovedRewardGif(initialSavedProfile.lastPlayedGif)
+      ? initialSavedProfile.lastPlayedGif
+      : ''
   );
   const [lastPlayedSound, setLastPlayedSound] = useState<string>(() =>
     typeof initialSavedProfile?.lastPlayedSound === 'string'
