@@ -18,6 +18,7 @@ export interface SavedSessionData {
 
 export interface SavedProfileData {
   lastCompletedRankIndex?: number | null;
+  lastCompletedRankDate?: string | null;
   highestCompletedRankIndex?: number | null;
   settings: AppSettings;
   gifList: string[];

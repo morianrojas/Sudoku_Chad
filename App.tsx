@@ -333,6 +333,13 @@ const mergeSavedRewardUrls = (
   return newlyAddedDefaults.length > 0 ? [...migratedList, ...newlyAddedDefaults] : migratedList;
 };
 
+const getLocalDayKey = (date: Date = new Date()): string => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
 const App: React.FC = () => {
   const [initialSavedSession] = useState(() => loadSavedSession());
   const [initialSavedProfile] = useState(() => loadSavedProfile());
@@ -340,13 +347,26 @@ const App: React.FC = () => {
   const [inMenu, setInMenu] = useState(() =>
     initialSavedSession ? initialSavedSession.inMenu : true
   );
-  const [lastCompletedRankIndex, setLastCompletedRankIndex] = useState<number | null>(() =>
-    typeof initialSavedProfile?.lastCompletedRankIndex === 'number'
+  const [lastCompletedRankDate, setLastCompletedRankDate] = useState<string | null>(() => {
+    const todayKey = getLocalDayKey();
+    const hasSavedRank =
+      typeof initialSavedProfile?.lastCompletedRankIndex === 'number' ||
+      typeof initialSavedProfile?.highestCompletedRankIndex === 'number';
+    return hasSavedRank && initialSavedProfile?.lastCompletedRankDate === todayKey
+      ? todayKey
+      : null;
+  });
+  const [lastCompletedRankIndex, setLastCompletedRankIndex] = useState<number | null>(() => {
+    const todayKey = getLocalDayKey();
+    if (initialSavedProfile?.lastCompletedRankDate !== todayKey) {
+      return null;
+    }
+    return typeof initialSavedProfile?.lastCompletedRankIndex === 'number'
       ? initialSavedProfile.lastCompletedRankIndex
       : typeof initialSavedProfile?.highestCompletedRankIndex === 'number'
         ? initialSavedProfile.highestCompletedRankIndex
-        : null
-  );
+        : null;
+  });
   const [sessionId, setSessionId] = useState(0);
   const [gameState, setGameState] = useState<GameState | null>(() =>
     initialSavedSession ? initialSavedSession.gameState : null
@@ -535,10 +555,58 @@ const App: React.FC = () => {
   const bulkGifInputRef = useRef<HTMLTextAreaElement>(null);
   const newSoundInputRef = useRef<HTMLInputElement>(null);
 
+  const recordCompletedRank = useCallback((rankIdx: number) => {
+    setLastCompletedRankIndex(rankIdx);
+    setLastCompletedRankDate(getLocalDayKey());
+  }, []);
+
+  // Reset the last completed rank background every day at 12:00 AM local time
+  useEffect(() => {
+    if (lastCompletedRankIndex === null) return;
+
+    const resetIfNewDay = () => {
+      const todayKey = getLocalDayKey();
+      if (lastCompletedRankDate !== todayKey) {
+        setLastCompletedRankIndex(null);
+        setLastCompletedRankDate(null);
+      }
+    };
+
+    resetIfNewDay();
+
+    const now = new Date();
+    const nextMidnight = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate() + 1,
+      0,
+      0,
+      0,
+      50
+    );
+    const msUntilMidnight = Math.max(250, nextMidnight.getTime() - now.getTime());
+    const midnightTimer = window.setTimeout(resetIfNewDay, msUntilMidnight);
+
+    const handleVisibilityOrFocus = () => {
+      if (document.visibilityState === 'visible') {
+        resetIfNewDay();
+      }
+    };
+
+    window.addEventListener('focus', handleVisibilityOrFocus);
+    document.addEventListener('visibilitychange', handleVisibilityOrFocus);
+    return () => {
+      window.clearTimeout(midnightTimer);
+      window.removeEventListener('focus', handleVisibilityOrFocus);
+      document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
+    };
+  }, [lastCompletedRankIndex, lastCompletedRankDate]);
+
   // Auto-save profile preferences, last completed rank, and reward lists locally
   useEffect(() => {
     saveProfileData({
       lastCompletedRankIndex,
+      lastCompletedRankDate,
       settings,
       gifList,
       soundList,
@@ -552,6 +620,7 @@ const App: React.FC = () => {
     });
   }, [
     lastCompletedRankIndex,
+    lastCompletedRankDate,
     settings,
     gifList,
     soundList,
@@ -2166,7 +2235,7 @@ const App: React.FC = () => {
       );
 
       if (isComplete) {
-        setLastCompletedRankIndex(newRankIndex);
+        recordCompletedRank(newRankIndex);
         setCompletionTime(finalElapsed);
       }
 
@@ -2422,7 +2491,7 @@ const App: React.FC = () => {
     });
 
     if (isComplete) {
-      setLastCompletedRankIndex(gameState.rankIndex);
+      recordCompletedRank(gameState.rankIndex);
       setCompletionTime(finalElapsed);
     }
 
