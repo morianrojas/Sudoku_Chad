@@ -1116,6 +1116,50 @@
       .animate-break-ring-ripple {
         animation: break-ring-ripple 8s ease-in-out infinite;
       }
+
+      /* Rank Presentation Card */
+      @keyframes rankcard-backdrop-in {
+        0% { opacity: 0; }
+        100% { opacity: 1; }
+      }
+      @keyframes rankcard-reveal {
+        0% {
+          opacity: 0;
+          transform: perspective(1100px) translateY(18px) rotateX(6deg) scale(0.95);
+        }
+        100% {
+          opacity: 1;
+          transform: perspective(1100px) translateY(0) rotateX(0deg) scale(1);
+        }
+      }
+      @keyframes rankcard-sheen {
+        0% {
+          opacity: 0;
+          transform: translateX(-130%) skewX(-18deg);
+        }
+        20% {
+          opacity: 0.55;
+        }
+        85% {
+          opacity: 0.35;
+        }
+        100% {
+          opacity: 0;
+          transform: translateX(230%) skewX(-18deg);
+        }
+      }
+      .animate-rankcard-backdrop {
+        animation: rankcard-backdrop-in 0.2s ease-out both;
+      }
+      .animate-rankcard-reveal {
+        animation: rankcard-reveal 0.38s cubic-bezier(0.16, 1, 0.3, 1) both;
+        will-change: transform, opacity;
+      }
+      .animate-rankcard-sheen {
+        animation: rankcard-sheen 0.95s cubic-bezier(0.22, 1, 0.36, 1) 0.14s both;
+        will-change: transform, opacity;
+      }
+
       @media (prefers-reduced-motion: reduce) {
         .animate-xp-pop,
         .animate-quote-pop,
@@ -1208,7 +1252,10 @@
         .anim-genkidama-orb,
         .anim-genkidama-spark,
         .anim-genkidama-text-idle,
-        .anim-genkidama-frame {
+        .anim-genkidama-frame,
+        .animate-rankcard-backdrop,
+        .animate-rankcard-reveal,
+        .animate-rankcard-sheen {
           animation: none !important;
         }
       }

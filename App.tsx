@@ -3771,31 +3771,6 @@ const App: React.FC = () => {
             </div>
           )}
 
-          {/* Reward Screen */}
-          {showRewardScreen && currentRewardData && (
-            <RewardOverlay
-              gifUrl={currentGif}
-              mediaSrc={videoBlobCacheRef.current.get(currentGif) ?? currentGif}
-              quote={currentRewardData.quote}
-              xp={currentRewardData.xp}
-              totalXp={gameState.score}
-              rankIndex={currentRewardData.rankIndex}
-              isPerfectMastery={currentRewardData.isPerfectMastery}
-              isTrainingCompletion={currentRewardData.isTrainingCompletion}
-              isErrorPenalty={currentRewardData.isErrorPenalty}
-              isSurrenderPenalty={currentRewardData.isSurrenderPenalty}
-              surrenderReason={currentRewardData.surrenderReason}
-              isGenkidama={currentRewardData.isGenkidama}
-              isMediaReady={isRewardMediaReady}
-              onMediaReady={handleRewardMediaReady}
-              rewardDurationMs={currentRewardData.customDurationMs ?? settings.rewardDuration}
-              showTimerBar={settings.showRewardTimerBar}
-              enableSound={settings.enableRewardSounds}
-              volumePercent={settings.volumeRewardMain}
-              onClose={handleCloseReward}
-            />
-          )}
-
           {/* Break Screen */}
           {isOnBreak && (
             <BreakOverlay
@@ -3806,6 +3781,31 @@ const App: React.FC = () => {
             />
           )}
         </div>
+      )}
+
+      {/* Reward Screen */}
+      {showRewardScreen && currentRewardData && (
+        <RewardOverlay
+          gifUrl={currentGif}
+          mediaSrc={videoBlobCacheRef.current.get(currentGif) ?? currentGif}
+          quote={currentRewardData.quote}
+          xp={currentRewardData.xp}
+          totalXp={gameState?.score ?? 0}
+          rankIndex={currentRewardData.rankIndex}
+          isPerfectMastery={currentRewardData.isPerfectMastery}
+          isTrainingCompletion={currentRewardData.isTrainingCompletion}
+          isErrorPenalty={currentRewardData.isErrorPenalty}
+          isSurrenderPenalty={currentRewardData.isSurrenderPenalty}
+          surrenderReason={currentRewardData.surrenderReason}
+          isGenkidama={currentRewardData.isGenkidama}
+          isMediaReady={isRewardMediaReady}
+          onMediaReady={handleRewardMediaReady}
+          rewardDurationMs={currentRewardData.customDurationMs ?? settings.rewardDuration}
+          showTimerBar={settings.showRewardTimerBar}
+          enableSound={settings.enableRewardSounds}
+          volumePercent={settings.volumeRewardMain}
+          onClose={handleCloseReward}
+        />
       )}
 
       {/* NEW GAME CONFIRMATION MODAL */}

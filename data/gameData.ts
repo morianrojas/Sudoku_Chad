@@ -72,7 +72,7 @@ export const RANKS: RankDef[] = [
   { name: "Legend", orientation: 'vertical', color: 'text-purple-400', lightColor: 'text-purple-700', shadow: 'shadow-purple-600/35', img: "/assets/aistudio/leyenda_ee9fefed.webp" },
   { name: "Master", orientation: 'horizontal', color: 'text-indigo-400', lightColor: 'text-indigo-700', shadow: 'shadow-indigo-600/35', img: "/assets/aistudio/maestro_2f1d59cf.jpg" },
   { name: "Grand Master", orientation: 'horizontal', color: 'text-indigo-300', lightColor: 'text-indigo-800', shadow: 'shadow-indigo-500/35', img: "/assets/aistudio/grand_maestro_e8a955ce.jpg" },
-  { name: "Super Iridescent", orientation: 'horizontal', color: 'text-fuchsia-400', lightColor: 'text-fuchsia-700', shadow: 'shadow-fuchsia-500/35', img: "/assets/aistudio/super_iridiscente_41b55bd5.jpg" },
+  { name: "Super Iridescent", orientation: 'vertical', color: 'text-fuchsia-400', lightColor: 'text-fuchsia-700', shadow: 'shadow-fuchsia-500/35', img: "/assets/aistudio/Master_Chief_25711f8c.jpeg" },
   { name: "Purple Void", orientation: 'vertical', color: 'text-violet-400', lightColor: 'text-violet-700', shadow: 'shadow-violet-600/35', img: "/assets/aistudio/Purple_void_e67453b6.webp" },
   { name: "God Level", orientation: 'horizontal', color: 'text-sky-300', lightColor: 'text-sky-700', shadow: 'shadow-sky-500/35', img: "/assets/aistudio/Nivel_dios_d53c3a30.webp" },
   { name: "Warrior of Liberation", orientation: 'vertical', color: 'text-orange-400', lightColor: 'text-orange-600', shadow: 'shadow-orange-500/35', img: "/assets/aistudio/warrior_of_liberation_f35ff3a5.jpg" },
