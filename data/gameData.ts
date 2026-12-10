@@ -61,22 +61,22 @@ export interface RankDef {
 }
 
 export const RANKS: RankDef[] = [
-  { name: "Bronze", orientation: 'horizontal', color: 'text-amber-500', lightColor: 'text-amber-700', shadow: 'shadow-amber-600/35', img: "/assets/aistudio/Bronce_8a27c0e7.webp" },
-  { name: "Silver", orientation: 'vertical', color: 'text-slate-300', lightColor: 'text-slate-600', shadow: 'shadow-slate-500/35', img: "/assets/aistudio/plata_ac1e74e5.jpg" },
-  { name: "Gold", orientation: 'horizontal', color: 'text-yellow-400', lightColor: 'text-amber-600', shadow: 'shadow-amber-500/35', img: "/assets/aistudio/oro_b242e4a2.webp" },
-  { name: "Platinum", orientation: 'horizontal', color: 'text-cyan-300', lightColor: 'text-cyan-700', shadow: 'shadow-cyan-600/35', img: "/assets/aistudio/platino_231acb9c.webp" },
-  { name: "Crimson", orientation: 'vertical', color: 'text-red-400', lightColor: 'text-red-700', shadow: 'shadow-red-600/35', img: "/assets/aistudio/crimson_084ab3de.webp" },
-  { name: "Iridescent", orientation: 'horizontal', color: 'text-pink-400', lightColor: 'text-pink-700', shadow: 'shadow-pink-500/35', img: "/assets/aistudio/gohan_ssj2_9f7efd99.jpg" },
-  { name: "Champion", orientation: 'vertical', color: 'text-sky-400', lightColor: 'text-sky-700', shadow: 'shadow-sky-500/35', img: "/assets/aistudio/goku2_ssj3_5ae29272.jpg" },
-  { name: "Grand Champion", orientation: 'horizontal', color: 'text-blue-400', lightColor: 'text-blue-700', shadow: 'shadow-blue-600/35', img: "/assets/aistudio/grand_campion_960d096a.jpg" },
-  { name: "Legend", orientation: 'vertical', color: 'text-purple-400', lightColor: 'text-purple-700', shadow: 'shadow-purple-600/35', img: "/assets/aistudio/leyenda_ee9fefed.webp" },
-  { name: "Master", orientation: 'horizontal', color: 'text-indigo-400', lightColor: 'text-indigo-700', shadow: 'shadow-indigo-600/35', img: "/assets/aistudio/maestro_2f1d59cf.jpg" },
-  { name: "Grand Master", orientation: 'horizontal', color: 'text-indigo-300', lightColor: 'text-indigo-800', shadow: 'shadow-indigo-500/35', img: "/assets/aistudio/grand_maestro_e8a955ce.jpg" },
-  { name: "Super Iridescent", orientation: 'vertical', color: 'text-fuchsia-400', lightColor: 'text-fuchsia-700', shadow: 'shadow-fuchsia-500/35', img: "/assets/aistudio/Master_Chief_25711f8c.jpeg" },
-  { name: "Purple Void", orientation: 'vertical', color: 'text-violet-400', lightColor: 'text-violet-700', shadow: 'shadow-violet-600/35', img: "/assets/aistudio/Purple_void_e67453b6.webp" },
-  { name: "God Level", orientation: 'horizontal', color: 'text-sky-300', lightColor: 'text-sky-700', shadow: 'shadow-sky-500/35', img: "/assets/aistudio/Nivel_dios_d53c3a30.webp" },
-  { name: "Warrior of Liberation", orientation: 'vertical', color: 'text-orange-400', lightColor: 'text-orange-600', shadow: 'shadow-orange-500/35', img: "/assets/aistudio/warrior_of_liberation_f35ff3a5.jpg" },
-  { name: "Ultra Instinct", orientation: 'horizontal', color: 'text-slate-100', lightColor: 'text-slate-900', shadow: 'shadow-slate-500/35', img: "/assets/aistudio/Ultrainstinto_0263d1a0.webp" }
+  { name: "Bronze", orientation: 'horizontal', color: 'text-amber-500', lightColor: 'text-amber-700', shadow: 'shadow-amber-600/35', img: "/assets/aistudio/Bronce_c26dd4b2.webp" },
+  { name: "Silver", orientation: 'vertical', color: 'text-slate-300', lightColor: 'text-slate-600', shadow: 'shadow-slate-500/35', img: "/assets/aistudio/plata_6d52cd4c.webp" },
+  { name: "Gold", orientation: 'horizontal', color: 'text-yellow-400', lightColor: 'text-amber-600', shadow: 'shadow-amber-500/35', img: "/assets/aistudio/oro_a76785f4.webp" },
+  { name: "Platinum", orientation: 'horizontal', color: 'text-cyan-300', lightColor: 'text-cyan-700', shadow: 'shadow-cyan-600/35', img: "/assets/aistudio/platino_50a2df23.webp" },
+  { name: "Crimson", orientation: 'vertical', color: 'text-red-400', lightColor: 'text-red-700', shadow: 'shadow-red-600/35', img: "/assets/aistudio/crimson_00251e16.webp" },
+  { name: "Iridescent", orientation: 'horizontal', color: 'text-pink-400', lightColor: 'text-pink-700', shadow: 'shadow-pink-500/35', img: "/assets/aistudio/iridiscent_8bfe7adf.webp" },
+  { name: "Champion", orientation: 'vertical', color: 'text-sky-400', lightColor: 'text-sky-700', shadow: 'shadow-sky-500/35', img: "/assets/aistudio/champion_a35d7eb9.webp" },
+  { name: "Grand Champion", orientation: 'horizontal', color: 'text-blue-400', lightColor: 'text-blue-700', shadow: 'shadow-blue-600/35', img: "/assets/aistudio/grand_campion_436abfff.webp" },
+  { name: "Legend", orientation: 'vertical', color: 'text-purple-400', lightColor: 'text-purple-700', shadow: 'shadow-purple-600/35', img: "/assets/aistudio/leyenda_7f6ac1c2.webp" },
+  { name: "Master", orientation: 'horizontal', color: 'text-indigo-400', lightColor: 'text-indigo-700', shadow: 'shadow-indigo-600/35', img: "/assets/aistudio/maestro_44f38ddf.webp" },
+  { name: "Grand Master", orientation: 'horizontal', color: 'text-indigo-300', lightColor: 'text-indigo-800', shadow: 'shadow-indigo-500/35', img: "/assets/aistudio/grand_maestro_46eee6cd.webp" },
+  { name: "Super Iridescent", orientation: 'vertical', color: 'text-fuchsia-400', lightColor: 'text-fuchsia-700', shadow: 'shadow-fuchsia-500/35', img: "/assets/aistudio/Master_Chief_7b5a1e3a.webp" },
+  { name: "Purple Void", orientation: 'vertical', color: 'text-violet-400', lightColor: 'text-violet-700', shadow: 'shadow-violet-600/35', img: "/assets/aistudio/Purple_void_53ceecbd.webp" },
+  { name: "God Level", orientation: 'horizontal', color: 'text-sky-300', lightColor: 'text-sky-700', shadow: 'shadow-sky-500/35', img: "/assets/aistudio/Nivel_dios_8e2fc0b0.webp" },
+  { name: "Warrior of Liberation", orientation: 'vertical', color: 'text-orange-400', lightColor: 'text-orange-600', shadow: 'shadow-orange-500/35', img: "/assets/aistudio/warrior_of_liberation_94bda544.webp" },
+  { name: "Ultra Instinct", orientation: 'horizontal', color: 'text-slate-100', lightColor: 'text-slate-900', shadow: 'shadow-slate-500/35', img: "/assets/aistudio/Ultrainstinto_2acab9c2.webp" }
 ];
 
 // --- DEFAULT AUDIO & VISUAL REWARDS ---
