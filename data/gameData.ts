@@ -144,7 +144,14 @@ export const RANK_UP_GIFS: string[] = [
   "/assets/aistudio/52_5fbd019b.gif",
   "/assets/aistudio/53_bef85a57.gif",
   "/assets/aistudio/54_44390291.gif",
-  "/assets/aistudio/55_b16748dd.gif"
+  "/assets/aistudio/55_b16748dd.gif",
+  "/assets/aistudio/Dragon_Ball_Fighterz_Db_GIF_by_BANDAI_NAMCO_146a720b.gif",
+  "/assets/aistudio/Red_Hair_Fighting_GIF_by_BANDAI_NAMCO_a0a0c1af.gif",
+  "/assets/aistudio/Dragon_Ball_Z_Goku_Kamehameha_GIF_by_XBOX_f314bf15.gif",
+  "/assets/aistudio/gohan_b0f1a3b0.gif",
+  "/assets/aistudio/Red_Hair_Fighting_GIF_by_BANDAI_NAMCO__1__a2bbcc51.gif",
+  "/assets/aistudio/Im_Ready_Dragon_Ball_Fighterz_GIF_by_BANDAI_NAMCO_085e7485.gif",
+  "/assets/aistudio/Dragon_Ball_Super_Broly_GIF_cf05cb75.gif"
 ];
 
 export const RANK_UP_SOUNDS: string[] = [
