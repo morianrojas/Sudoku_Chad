@@ -260,7 +260,7 @@ export const RANK_UP_VEGETA_TRANS_GIFS: ReadonlySet<string> = new Set([
   "https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExOHRjZnhzbjBoa3JtMjJjam9yYW94c3N3Njl4b29odHd5NHZsNGhlbCZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/kn8JiOi66qJgs/giphy.gif"
 ]);
 
-export const SOUND_RANK_UP_VEGETA_TRANS = "/assets/aistudio/vegeta_2_f0dc2c19.MP3";
+export const SOUND_RANK_UP_VEGETA_TRANS = "/assets/aistudio/vegeta_3_8dec942b.MP3";
 
 export const SOUND_URL_MIGRATIONS: Record<string, string> = {
   "https://www.myinstants.com/media/sounds/minigame-sound-1.mp3": "/assets/aistudio/minigame-sound-1_21d133f3.mp3",
