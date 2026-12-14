@@ -233,13 +233,13 @@ export const RANK_UP_X3_KAMEHA_GIFS: ReadonlySet<string> = new Set([
   "https://media3.giphy.com/media/v1.Y2lkPTc5MGI3NjExOGpqZm9pa3diZmlwdjJ0YW1zZWhqYnJreXR5Y2ozM25ldGtjejE3YyZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/58Uc01V78x1Uk/giphy.gif"
 ]);
 
-export const SOUND_RANK_UP_X3_KAMEHA = "https://www.myinstants.com/media/sounds/x3-kameha.mp3";
+export const SOUND_RANK_UP_X3_KAMEHA = "/assets/aistudio/x3-kameha_e131212c.mp3";
 
 export const RANK_UP_GOHAN_CELL_GIFS: ReadonlySet<string> = new Set([
   "https://media3.giphy.com/media/v1.Y2lkPTc5MGI3NjExZmg4Y2ZjZmczbzE3eHF2czlkcW94Z2tmZ3hsc2ZoNXc5NGJjbHltMSZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/3l0yWAuK014di/giphy.gif"
 ]);
 
-export const SOUND_RANK_UP_GOHAN_CELL = "https://www.myinstants.com/media/sounds/gohan-kill-cell.mp3";
+export const SOUND_RANK_UP_GOHAN_CELL = "/assets/aistudio/gohan-kill-cell_fdbea567.mp3";
 
 export const GENKIDAMA_RANK_UP_GIFS: string[] = [
   "https://media4.giphy.com/media/v1.Y2lkPTc5MGI3NjExemYyYTFhMmRiNmZ6bXNqZ3BobWRjanpncDlzZmhwazIybDh3N3dlZCZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/13SBMZWCrSjw6A/giphy.gif",
@@ -343,6 +343,8 @@ export const SOUND_URL_MIGRATIONS: Record<string, string> = {
   "https://www.myinstants.com/media/sounds/minigame-sound-78.mp3": "/assets/aistudio/minigame-sound-78_e6dfe7ab.mp3",
   "https://www.myinstants.com/media/sounds/minigame-sound-79_luJ0aKu.mp3": "/assets/aistudio/minigame-sound-79_luJ0aKu_236127d3.mp3",
   "https://www.myinstants.com/media/sounds/minigame-sound-80.mp3": "/assets/aistudio/minigame-sound-80_9d2cc358.mp3",
+  "https://www.myinstants.com/media/sounds/gohan-kill-cell.mp3": "/assets/aistudio/gohan-kill-cell_fdbea567.mp3",
+  "https://www.myinstants.com/media/sounds/x3-kameha.mp3": "/assets/aistudio/x3-kameha_e131212c.mp3",
 };
 
 export const INITIAL_REWARD_SOUNDS: string[] = [
